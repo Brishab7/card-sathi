@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261220c">
+<link rel="stylesheet" href="assets/css/style.css?v=20261220d">
 </head>
 <body>
 <header class="site-header">
@@ -45,7 +45,8 @@
   <section id="adminMain" class="hidden">
     <span class="eyebrow">Manage businesses</span>
     <h2 style="margin-bottom:8px">Admin dashboard</h2>
-    <p style="color:var(--muted);margin-bottom:30px">Approve registrations to list them in the directory on this device. Card share links work immediately, even before approval.</p>
+    <p style="color:var(--muted);margin-bottom:18px">New cards list instantly in the directory on this device. Use this panel to reject, feature, verify, edit or remove listings. Card share/QR links work on any phone.</p>
+    <div class="admin-banner"><strong>Testing phase — browser-local admin.</strong> Records and this PIN live only in this browser. Central admin for all businesses arrives with the shared backend.</div>
 
     <div class="admin-stats" id="stats"></div>
 
@@ -56,6 +57,7 @@
         <option value="approved">Approved</option><option value="rejected">Rejected</option>
       </select>
       <select class="input" id="categoryFilter" aria-label="Filter by category"></select>
+      <button class="btn btn-small" type="button" id="adminClear">Clear filters</button>
     </div>
 
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px">
@@ -76,7 +78,7 @@
         <tbody id="recordsBody"></tbody>
       </table>
     </div>
-    <div class="empty-state hidden" id="adminEmpty" style="margin-top:20px">No records match. New registrations from the home page will appear here as Pending.</div>
+    <div class="empty-state hidden" id="adminEmpty" style="margin-top:20px"><div class="empty-art" aria-hidden="true">🗂️</div><h3>No businesses match</h3><p>New registrations from the home page appear here instantly. Try clearing filters.</p><p style="margin-top:16px"><a class="btn btn-solid" href="index.html#create">Create a card</a></p></div>
   </section>
 </main>
 
@@ -116,7 +118,7 @@
   </div>
 </footer>
 
-<script src="assets/js/store.js?v=20261220c"></script>
-<script src="assets/js/admin.js?v=20261220c"></script>
+<script src="assets/js/store.js?v=20261220d"></script>
+<script src="assets/js/admin.js?v=20261220d"></script>
 </body>
 </html>

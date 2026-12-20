@@ -13,12 +13,26 @@
   var SAMPLES_HIDDEN_KEY = 'cardsathi_samples_hidden_v1';
   var CATEGORIES = ['Cafe', 'Restaurant', 'Cafe & Restaurant', 'Hotel & Travel', 'Shop & Retail', 'Health & Pharmacy',
     'Beauty & Salon', 'Education', 'IT & Services', 'Construction', 'Transport', 'Other'];
+  /* First four ids are legacy (existing share links); never rename them. */
   var TEMPLATES = [
-    { id: 'midnight-gold', name: 'Midnight Gold' },
-    { id: 'clean-white', name: 'Clean White' },
-    { id: 'himalayan-green', name: 'Himalayan Green' },
-    { id: 'royal-blue', name: 'Royal Blue' }
+    { id: 'midnight-gold', name: 'Luxury Black & Gold', layout: 'luxury', for: 'Premium brands' },
+    { id: 'clean-white', name: 'Clean Paper', layout: 'paper', for: 'Every business' },
+    { id: 'himalayan-green', name: 'Himalayan Green', layout: 'mountain', for: 'Nepali brands' },
+    { id: 'royal-blue', name: 'Royal Blue', layout: 'royal', for: 'Services' },
+    { id: 'minimal-pro', name: 'Minimal Professional', layout: 'minimal', for: 'Consultants' },
+    { id: 'modern-gradient', name: 'Modern Gradient', layout: 'gradient', for: 'Startups & tech' },
+    { id: 'cafe-bistro', name: 'Cafe & Restaurant', layout: 'bistro', for: 'Cafes & restaurants' },
+    { id: 'hotel-luxe', name: 'Hotel & Hospitality', layout: 'hotel', for: 'Hotels & lodges' },
+    { id: 'retail-pop', name: 'Retail Shop', layout: 'retail', for: 'Shops & retail' },
+    { id: 'photo-studio', name: 'Photography Studio', layout: 'studio', for: 'Photo & creative' },
+    { id: 'medical-care', name: 'Medical & Healthcare', layout: 'medical', for: 'Clinics & pharmacy' },
+    { id: 'corporate', name: 'Corporate', layout: 'corporate', for: 'Companies & offices' },
+    { id: 'real-estate', name: 'Real Estate', layout: 'estate', for: 'Property & housing' },
+    { id: 'beauty-salon', name: 'Beauty & Salon', layout: 'beauty', for: 'Salon & spa' },
+    { id: 'travel', name: 'Travel & Tourism', layout: 'travel', for: 'Tours & travel' }
   ];
+  var FONT_STYLES = ['serif', 'modern', 'rounded'];
+  var LOGO_POSITIONS = ['left', 'center', 'right'];
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -33,11 +47,11 @@
   function normalizeUrl(value) {
     var v = String(value || '').trim();
     if (!v) return '';
-    if (/^(javascript|data|vbscript):/i.test(v)) return '';
+    if (/^(javascript|data|vbscript):/i.test(v) || /\s/.test(v)) return '';
     if (!/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
     try {
       var u = new URL(v);
-      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.hostname.indexOf('.') < 0) return '';
       return u.toString();
     } catch (e) { return ''; }
   }
@@ -160,7 +174,9 @@
       youtube: normalizeUrl(input.youtube),
       linkedin: normalizeUrl(input.linkedin),
       enquiry: ['whatsapp', 'call', 'email'].indexOf(input.enquiry) >= 0 ? input.enquiry : 'whatsapp',
-      verified: !!input.verified,
+      verified: !!input.verified && !input.sample,
+      fontStyle: FONT_STYLES.indexOf(input.fontStyle) >= 0 ? input.fontStyle : 'serif',
+      logoPos: LOGO_POSITIONS.indexOf(input.logoPos) >= 0 ? input.logoPos : 'left',
       template: template,
       accent: accent,
       status: ['pending', 'approved', 'rejected'].indexOf(input.status) >= 0 ? input.status : 'pending',
@@ -180,6 +196,9 @@
     if (b.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)) errors.push('Email address looks invalid.');
     if (!b.address) errors.push('Address is required.');
     if (!b.city) errors.push('City is required.');
+    ['website','facebook','instagram','tiktok','youtube','linkedin','maps'].forEach(function (k) {
+      if (b[k] && !/^https?:\/\/[^\s]+\.[^\s]+$/.test(b[k])) errors.push('The ' + k + ' link looks invalid.');
+    });
     return errors;
   }
 
@@ -204,7 +223,7 @@
     maps: 'm', services: 'v', photo: 'x', template: 'k', accent: 'z',
     established: 'j', languages: 'l', areas: 'r', delivery: 'q', offer: 'u',
     servicesDetailed: 'sv', tiktok: 'tt', youtube: 'yt', linkedin: 'in',
-    enquiry: 'eq', verified: 'vf', paymentLabel: 'pl'
+    enquiry: 'eq', verified: 'vf', paymentLabel: 'pl', fontStyle: 'fs', logoPos: 'lp'
   };
   function compactRecord(record, includePhoto) {
     var slim = sanitizeRecord(record);
@@ -215,6 +234,8 @@
       if (value === '' || value == null || value === false) return;
       if (key === 'paymentLabel' && value === 'eSewa') return;
       if (key === 'enquiry' && value === 'whatsapp') return;
+      if (key === 'fontStyle' && value === 'serif') return;
+      if (key === 'logoPos' && value === 'left') return;
       if (Array.isArray(value) && !value.length) return;
       out[COMPACT_KEYS[key]] = value;
     });
@@ -314,7 +335,7 @@
       phone: '9840000001', whatsapp: '9840000001', email: 'hello@example.com',
       address: 'Lakeside Road', hours: 'Daily 7 AM – 10 PM',
       services: ['Coffee', 'Pastry', 'Dessert', 'Brunch'],
-      template: 'himalayan-green', accent: '#e8a33d', verified: true, established: '2026',
+      template: 'cafe-bistro', accent: '#e8a33d', established: '2026',
       languages: 'Nepali, English, Hindi', areas: 'Lakeside, Baidam, Damside', delivery: true,
       offer: 'Sample offer: 10% off first coffee',
       servicesDetailed: [{ name: 'Cappuccino', price: 'NPR 320' }, { name: 'Berry Dessert', price: 'NPR 420' }]
@@ -327,7 +348,7 @@
       phone: '9850000002', whatsapp: '9850000002', email: 'tours@example.com',
       address: 'Lakeside, Ward 6', hours: 'Daily 8 AM – 8 PM',
       services: ['Trekking', 'Day Tours', 'Airport Pickup'],
-      template: 'royal-blue', accent: '#38bdf8', verified: true, established: '2019',
+      template: 'travel', accent: '#38bdf8', established: '2019',
       languages: 'Nepali, English', areas: 'Pokhara, Annapurna region',
       servicesDetailed: [{ name: 'Pokhara Day Tour', price: 'NPR 4,500' }]
     }),
@@ -339,7 +360,7 @@
       phone: '9860000003', whatsapp: '9860000003', email: 'studio@example.com',
       address: 'New Baneshwor', hours: 'Sun–Fri 10 AM – 6 PM',
       services: ['Web Design', 'Logo', 'Branding'],
-      template: 'midnight-gold', accent: '#e8a33d', established: '2023',
+      template: 'photo-studio', accent: '#e8a33d', established: '2023',
       languages: 'Nepali, English', areas: 'Kathmandu Valley, remote worldwide',
       servicesDetailed: [{ name: 'Business Website', price: 'NPR 25,000' }]
     })
@@ -353,7 +374,7 @@
     var s = storage(); if (!s) return [];
     try {
       var raw = JSON.parse(s.getItem(STORAGE_KEY) || '[]');
-      return Array.isArray(raw) ? raw.map(sanitizeRecord) : [];
+      return Array.isArray(raw) ? raw.filter(function (r) { return r && typeof r === 'object'; }).map(sanitizeRecord) : [];
     } catch (e) { return []; }
   }
   function saveRecords(records) {
@@ -371,7 +392,7 @@
   var VIEWS_KEY = 'cardsathi_views_v1';
   function loadViews() {
     var s = storage(); if (!s) return {};
-    try { return JSON.parse(s.getItem(VIEWS_KEY) || '{}') || {}; } catch (e) { return {}; }
+    try { var v = JSON.parse(s.getItem(VIEWS_KEY) || '{}'); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; }
   }
   function incrementView(id) {
     var views = loadViews();
@@ -381,6 +402,23 @@
   }
   function getViews(id) { return loadViews()[id] || 0; }
 
+  function filterDirectory(records, f) {
+    f = f || {};
+    var q = String(f.q || '').trim().toLowerCase();
+    var items = (records || []).filter(function (b) {
+      var hay = [b.name, b.city, b.category, b.tagline, b.areas, (b.services || []).join(' '),
+        formatServiceLines(b.servicesDetailed)].join(' ').toLowerCase();
+      return (!f.category || f.category === 'all' || b.category === f.category) &&
+        (!f.city || f.city === 'all' || b.city === f.city) &&
+        (!f.service || f.service === 'all' || hay.indexOf(String(f.service).toLowerCase()) >= 0) &&
+        (!f.openOnly || isOpenNow(b.hours, f.now) === true) &&
+        (!q || hay.indexOf(q) >= 0);
+    });
+    if (f.sort === 'name') items.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    else if (f.sort === 'newest') items.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+    else items.sort(function (a, b) { return (b.featured - a.featured) || (b.verified - a.verified) || a.name.localeCompare(b.name); });
+    return items;
+  }
   function directoryRecords() {
     var approved = loadRecords().filter(function (r) { return r.status === 'approved'; });
     return (samplesHidden() ? [] : SAMPLES.slice()).concat(approved);
@@ -396,7 +434,8 @@
     cardLink: cardLink, makeVCard: makeVCard, toCSV: toCSV,
     loadRecords: loadRecords, saveRecords: saveRecords,
     samplesHidden: samplesHidden, setSamplesHidden: setSamplesHidden,
-    directoryRecords: directoryRecords, parseServiceLines: parseServiceLines,
+    directoryRecords: directoryRecords, filterDirectory: filterDirectory,
+    FONT_STYLES: FONT_STYLES, LOGO_POSITIONS: LOGO_POSITIONS, parseServiceLines: parseServiceLines,
     formatServiceLines: formatServiceLines, isOpenNow: isOpenNow,
     incrementView: incrementView, getViews: getViews, loadViews: loadViews
   };

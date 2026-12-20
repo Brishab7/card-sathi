@@ -142,6 +142,9 @@
     var rec = records.find(function (r) { return r.id === btn.dataset.id; });
     if (!rec) return;
     var act = btn.dataset.act;
+    if (act === 'reject' && rec.status !== 'rejected') {
+      if (!window.confirm('Reject "' + rec.name + '"? It will be removed from the directory on this device.')) return;
+    }
     if (act === 'delete') {
       if (!window.confirm('Delete "' + rec.name + '" permanently from this device?')) return;
       records = records.filter(function (r) { return r.id !== rec.id; });
@@ -155,6 +158,7 @@
       rec.updatedAt = new Date().toISOString();
     }
     S.saveRecords(records);
+    adminAlert('ok', 'Updated ' + rec.name + '.');
     render();
   });
 
@@ -167,8 +171,15 @@
     $('e-featured').value = r.featured ? 'yes' : 'no';
     $('editModal').classList.add('open');
   }
-  $('editCancel').addEventListener('click', function () {
-    $('editModal').classList.remove('open');
+  function closeEdit() { $('editModal').classList.remove('open'); }
+  $('editCancel').addEventListener('click', closeEdit);
+  $('editModal').addEventListener('click', function (e) { if (e.target === this) closeEdit(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('editModal').classList.contains('open')) closeEdit();
+  });
+  $('adminClear').addEventListener('click', function () {
+    $('adminSearch').value = ''; $('statusFilter').value = 'all'; $('categoryFilter').value = 'all';
+    render();
   });
   $('editForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -185,6 +196,8 @@
       updatedAt: new Date().toISOString()
     });
     var clean = S.sanitizeRecord(rec);
+    var errs = S.validateBusiness(clean);
+    if (errs.length) return adminAlert('error', errs.join(' '));
     records = records.map(function (r) { return r.id === clean.id ? clean : r; });
     S.saveRecords(records);
     $('editModal').classList.remove('open');

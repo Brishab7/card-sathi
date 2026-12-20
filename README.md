@@ -1,6 +1,6 @@
-# Card Sathi — Digital Business Cards for Nepal
+# Card Sathi — Your Complete Digital Business Identity
 
-**Free professional digital visiting cards for every business.**
+**Free premium digital visiting cards for every business in Nepal.**
 Register a business, pick a ready-made design, and instantly get a shareable
 digital visiting card with a QR code. Anyone who scans the QR sees that
 business's card — call, WhatsApp, directions, save contact, services with
@@ -13,17 +13,16 @@ Made in Pokhara, Nepal by **Brishab Chalise**.
 Plain HTML/CSS/JavaScript, no build step. Works on GitHub Pages or any
 static host.
 
-- **Landing page** — hero, how it works, template showcase (Midnight Gold,
-  Clean White, Himalayan Green, Royal Blue), public directory with
+- **Landing page** — hero, how it works, 15-template showcase (luxury, minimal, gradient, cafe, hotel, retail, studio, medical, corporate, real estate, beauty, travel + legacy designs), public directory with
   search + category/city filters, featured/newest/name sort, open-now filter.
-- **Registration** — business name, contact person, category, tagline,
+- **Registration** — guided 5-step form (Basic / Details / Services / Design / Preview+Publish) with progress, inline validation and optional fields; business name, contact person, category, tagline,
   description, phone/WhatsApp (Nepal +977 formatting), email, address,
   city, opening hours, website, Facebook, Instagram, TikTok, YouTube,
   LinkedIn, Google Maps, services/tags, services with prices (one per
   line), established year, languages, areas served, home-delivery flag,
   current offer, enquiry preference, logo + cover + owner photos
   (validated, downscaled in-browser), optional payment QR upload
-  (eSewa/Khalti/FonePay/bank), template + accent colour, consent checkbox,
+  (eSewa/Khalti/FonePay/bank), template + accent colour + typography + logo position, consent checkbox,
   honeypot anti-spam field and a simple rate-limit between registrations.
 - **Live preview** — flip card (front/back) updates while typing.
 - **Shareable card link + QR** — business essentials are encoded compactly
@@ -32,7 +31,7 @@ static host.
   excluded from the QR payload to keep it scannable (a tiny logo may be
   included). **Download QR Card** saves a polished printable PNG visiting
   card/poster (name, category, phone, "Scan to view our digital visiting
-  card", Card Sathi branding); plain QR PNG download is also available.
+  card", Card Sathi branding); plain QR PNG and SVG downloads are also available.
 - **Card profile** — call / WhatsApp enquiry (prefilled) / email /
   directions / website / socials, Save Contact (.vcf), Share (Web Share
   API), Share on WhatsApp, copy link, print card, offer banner, gallery,

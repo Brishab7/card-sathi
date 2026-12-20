@@ -3,47 +3,44 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Card Sathi — Free Digital Business Cards for Nepal</title>
-<meta name="description" content="Register your business and get a professional digital visiting card with QR code, call, WhatsApp, map and share link. Free for every business in Nepal.">
+<title>Card Sathi — Your Complete Digital Business Identity</title>
+<meta name="description" content="Card Sathi gives every business in Nepal a free premium digital visiting card with QR code, call, WhatsApp, map, services and share link. Your complete digital business identity.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0e4d3c">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Card Sathi — Free Digital Business Cards for Nepal">
-<meta property="og:description" content="Register your business and get a professional digital visiting card with QR code. Scan, call, WhatsApp, save contact.">
-<meta property="og:image" content="favicon.svg">
+<meta property="og:title" content="Card Sathi — Your Complete Digital Business Identity">
+<meta property="og:description" content="Your business deserves more than a visiting card. Create a free digital business card with QR code in minutes.">
+<meta property="og:image" content="https://brishab7.github.io/card-sathi/favicon.svg">
+<meta property="og:url" content="https://brishab7.github.io/card-sathi/">
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261220c">
+<link rel="stylesheet" href="assets/css/style.css?v=20261220d">
 </head>
 <body>
+<a class="skip-link" href="#create">Skip to create your card</a>
 <header class="site-header no-print">
   <div class="wrap nav">
-    <a class="logo" href="#top" aria-label="Card Sathi home">
-      <span class="logo-mark">C</span>
-      <span>Card Sathi<small>Digital Business Cards</small></span>
-    </a>
+    <a class="logo" href="#top" aria-label="Card Sathi home"><span class="logo-mark" aria-hidden="true">C</span>
+      <span>Card Sathi<small>Digital Business Identity</small></span></a>
     <nav class="nav-links" aria-label="Main">
-      <a href="#how">How it works</a>
-      <a href="#templates">Designs</a>
-      <a href="#directory">Directory</a>
-      <a href="admin.html">Admin</a>
-      <a class="btn btn-saffron btn-small" href="#create">Create free card</a>
+      <a href="#how">How it works</a><a href="#templates">Designs</a>
+      <a href="#directory">Directory</a><a href="#faq">FAQ</a><a href="admin.html">Admin</a>
+      <a class="btn btn-saffron btn-small" href="#create">Create Your Free Card</a>
     </nav>
   </div>
 </header>
-
 <main id="top">
-  <!-- Card profile view (shown when a card link is opened) -->
-  <section id="profileView" class="hidden">
+  <section id="profileView" class="hidden" aria-label="Digital visiting card">
     <div class="wrap profile-wrap">
       <p class="eyebrow no-print">Digital visiting card</p>
+      <div id="profileCover"></div>
       <div id="profileCard"></div>
       <div id="profileActions"></div>
       <div id="profileDetails"></div>
-      <p style="margin-top:28px" class="no-print"><a href="#top" id="backHome">← Back to Card Sathi</a> · <a href="#create">Make your own free card</a></p>
+      <p class="profile-foot no-print"><a href="#top">← Back to Card Sathi</a> · <a href="#create">Make your own free card</a></p>
     </div>
   </section>
 
@@ -51,129 +48,172 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <span class="eyebrow">Namaste, Nepal 🙏 Free for every business · सबै व्यवसायका लागि निःशुल्क</span>
-          <h1>Your business card, <em>ready in one minute.</em></h1>
-          <p class="lead" style="margin-top:20px">Register your shop, cafe, hotel or service and get a professional digital visiting card with QR code — call, WhatsApp, Facebook, map and share link, all in one place.</p>
+          <span class="eyebrow">Namaste, Nepal · सबै व्यवसायका लागि निःशुल्क</span>
+          <h1>Your Business Deserves More Than a Visiting Card.</h1>
+          <p class="lead">Card Sathi is your complete digital business identity — a premium card with QR code, call, WhatsApp, map, services, offers and social links, ready in minutes and free for every business in Nepal.</p>
           <div class="hero-actions">
-            <a class="btn btn-solid" href="#create">Create my free card · मेरो कार्ड बनाउनुहोस्</a>
-            <a class="btn" href="#directory">Browse businesses</a>
+            <a class="btn btn-solid btn-lg" href="#create">Create Your Free Card</a>
+            <a class="btn btn-lg" href="#directory">Explore Businesses</a>
           </div>
-          <div class="hero-points">
-            <span>No printing cost</span><span>Share on WhatsApp</span><span>QR for your counter</span>
-          </div>
+          <ul class="hero-points"><li>No printing cost</li><li>Share on WhatsApp</li><li>QR for your counter</li><li>15 premium designs</li></ul>
         </div>
-        <div class="hero-card-stage" id="heroCard" aria-hidden="true"></div>
+        <div class="hero-stage" aria-hidden="true">
+          <div class="phone-mock"><div class="phone-notch"></div><div id="heroPhoneCard"></div>
+            <div class="phone-actions"><span>Call</span><span>WhatsApp</span><span>Directions</span></div></div>
+          <div class="hero-card-stage" id="heroCard"></div>
+        </div>
       </div>
     </section>
 
     <section class="section" id="how">
       <div class="wrap">
-        <div class="section-head">
-          <span class="eyebrow">How it works</span>
+        <div class="section-head"><span class="eyebrow">How Card Sathi works</span>
           <h2>Three steps. No designer needed.</h2>
-          <p>From a small tea shop in Pokhara to a hotel in Kathmandu — every business deserves a card that looks professional.</p>
-        </div>
+          <p>From a small tea shop in Pokhara to a hotel in Kathmandu — every business deserves an identity that looks professional.</p></div>
         <div class="steps">
-          <article class="step"><div class="step-num">1</div><h3>Fill your details</h3><p>Business name, contact number, address, photo, Facebook and website links — simple form, live preview.</p></article>
-          <article class="step"><div class="step-num">2</div><h3>Pick a design</h3><p>Choose from ready-made professional templates and your own accent colour. Your card updates instantly.</p></article>
-          <article class="step"><div class="step-num">3</div><h3>Share everywhere</h3><p>Send your card link on WhatsApp, print the QR for your counter, and let customers save your contact in one tap.</p></article>
+          <article class="step"><div class="step-num">1</div><h3>Add your details</h3><p>Business name, contact, address and logo in a simple guided form with live preview. Optional details can wait.</p></article>
+          <article class="step"><div class="step-num">2</div><h3>Choose your design</h3><p>Pick from 15 premium templates made for cafes, hotels, shops, clinics, studios and more. Make it yours.</p></article>
+          <article class="step"><div class="step-num">3</div><h3>Share everywhere</h3><p>Send your link on WhatsApp, print the QR card for your counter, and let customers call, message or save your contact in one tap.</p></article>
+        </div>
+        <div class="benefits">
+          <article><h3>Always up to date</h3><p>Changed your number or offer? Update your card — no reprinting, no wasted paper.</p></article>
+          <article><h3>One tap to contact</h3><p>Call, WhatsApp enquiry, email, directions and socials sit right on your card.</p></article>
+          <article><h3>Looks premium</h3><p>Designer templates, your logo, your colours — trust from the first scan.</p></article>
+          <article><h3>Free forever basics</h3><p>Create, share and print your QR card free. Built to help thousands of Nepali businesses.</p></article>
         </div>
       </div>
     </section>
 
     <section class="section section-alt" id="templates">
       <div class="wrap">
-        <div class="section-head">
-          <span class="eyebrow">Ready-made designs</span>
-          <h2>Professional templates, made for Nepal</h2>
-          <p>Four polished designs inspired by Himalayan nights, clean paper and lake-city mornings.</p>
-        </div>
+        <div class="section-head"><span class="eyebrow">Digital card designs</span>
+          <h2>15 templates, one perfect for your business</h2>
+          <p>Each design has its own layout and personality. Tap any design to start creating with it.</p></div>
         <div class="template-grid" id="templateShowcase"></div>
+        <h3 class="sub-head">Browse by business category</h3>
+        <div class="category-chips" id="categoryChips"></div>
       </div>
     </section>
 
     <section class="section" id="create">
       <div class="wrap">
-        <div class="section-head">
-          <span class="eyebrow">Register your business</span>
+        <div class="section-head"><span class="eyebrow">Register your business</span>
           <h2>Create your digital visiting card</h2>
-          <p>Fill the form and watch your card come alive. Your share link works immediately; directory listing appears after admin approval.</p>
-        </div>
+          <p>Five short steps. Only step 1 is required — skip anything optional and publish in about a minute. Your card lists in the directory on this device instantly.</p></div>
         <div class="create-grid">
           <form class="form-card" id="bizForm" novalidate>
-            <div id="formAlert"></div>
-            <div class="form-grid">
-              <div class="field"><label for="f-name">Business name *</label><input class="input" id="f-name" required maxlength="80" placeholder="e.g. Revival Cafe"></div>
-              <div class="field"><label for="f-owner">Contact person *</label><input class="input" id="f-owner" required maxlength="80" placeholder="Your name"></div>
-              <div class="field"><label for="f-category">Category *</label><select class="input" id="f-category"></select></div>
-              <div class="field"><label for="f-city">City *</label><input class="input" id="f-city" required maxlength="60" placeholder="Pokhara"></div>
-              <div class="field field-full"><label for="f-tagline">Tagline</label><input class="input" id="f-tagline" maxlength="120" placeholder="Serving coffee since 2026"></div>
-              <div class="field field-full"><label for="f-description">About your business</label><textarea class="input" id="f-description" rows="3" maxlength="600" placeholder="What do you offer? Why should customers choose you?"></textarea></div>
-              <div class="field"><label for="f-phone">Phone *</label><input class="input" id="f-phone" required inputmode="tel" placeholder="9841234567"></div>
-              <div class="field"><label for="f-whatsapp">WhatsApp</label><input class="input" id="f-whatsapp" inputmode="tel" placeholder="Same as phone if blank"></div>
-              <div class="field"><label for="f-email">Email</label><input class="input" id="f-email" type="email" placeholder="hello@yourbusiness.com"></div>
-              <div class="field"><label for="f-hours">Opening hours</label><input class="input" id="f-hours" maxlength="80" placeholder="Daily 7 AM – 10 PM"></div>
-              <div class="field field-full"><label for="f-address">Address *</label><input class="input" id="f-address" required maxlength="160" placeholder="Lakeside Road, Ward 6"></div>
-              <div class="field"><label for="f-website">Website</label><input class="input" id="f-website" inputmode="url" placeholder="yourbusiness.com"></div>
-              <div class="field"><label for="f-maps">Google Maps link</label><input class="input" id="f-maps" inputmode="url" placeholder="maps.google.com/..."></div>
-              <div class="field"><label for="f-facebook">Facebook link</label><input class="input" id="f-facebook" inputmode="url" placeholder="facebook.com/yourpage"></div>
-              <div class="field"><label for="f-instagram">Instagram link</label><input class="input" id="f-instagram" inputmode="url" placeholder="instagram.com/yourpage"></div>
-              <div class="field field-full"><label for="f-services">Services / tags</label><input class="input" id="f-services" placeholder="Coffee, Pastry, Brunch (comma separated)"><p class="hint">Up to 8 services shown on the back of your card.</p></div>
-              <div class="field field-full">
-                <label for="f-photo">Logo / photo</label>
-                <div style="display:flex;gap:14px;align-items:center">
-                  <img class="photo-preview" id="photoPreview" alt="Logo preview">
-                  <input class="input" id="f-photo" type="file" accept="image/png,image/jpeg,image/webp">
-                </div>
-                <p class="hint">PNG, JPG or WebP, max 5 MB. We shrink it automatically. Note: a photo makes your share link longer.</p>
+            <ol class="progress" id="formProgress" aria-label="Registration progress"></ol>
+            <div id="formAlert" aria-live="polite"></div>
+
+            <fieldset class="form-step" data-step="1">
+              <legend>Step 1 · Basic information</legend>
+              <div class="form-grid">
+                <div class="field"><label for="f-name">Business name *</label><input class="input" id="f-name" required maxlength="80" autocomplete="organization" placeholder="e.g. Revival Cafe"></div>
+                <div class="field"><label for="f-owner">Contact person *</label><input class="input" id="f-owner" required maxlength="80" autocomplete="name" placeholder="Your name"></div>
+                <div class="field"><label for="f-category">Business category *</label><select class="input" id="f-category"></select></div>
+                <div class="field"><label for="f-city">City *</label><input class="input" id="f-city" required maxlength="60" placeholder="Pokhara"></div>
+                <div class="field field-full"><label for="f-address">Business address *</label><input class="input" id="f-address" required maxlength="160" placeholder="Lakeside Road, Ward 6"></div>
+                <div class="field"><label for="f-phone">Phone number *</label><input class="input" id="f-phone" required inputmode="tel" autocomplete="tel" placeholder="9841234567"></div>
+                <div class="field"><label for="f-whatsapp">WhatsApp <span class="optional">(optional)</span></label><input class="input" id="f-whatsapp" inputmode="tel" placeholder="Same as phone if blank"></div>
+                <div class="field field-full"><label for="f-photo">Business logo <span class="optional">(optional)</span></label>
+                  <div class="upload-row"><img class="photo-preview" id="photoPreview" alt="Logo preview">
+                  <input class="input" id="f-photo" type="file" accept="image/png,image/jpeg,image/webp"></div>
+                  <p class="hint">PNG, JPG or WebP, max 5 MB. Shrunk automatically. Your logo appears on the card and downloadable QR card photo.</p></div>
               </div>
-              <div class="field"><label for="f-established">Established year</label><input class="input" id="f-established" maxlength="20" placeholder="2019"></div>
-              <div class="field"><label for="f-languages">Languages spoken</label><input class="input" id="f-languages" maxlength="120" placeholder="Nepali, English, Hindi"></div>
-              <div class="field"><label for="f-areas">Areas served</label><input class="input" id="f-areas" maxlength="200" placeholder="Lakeside, Baidam, Damside"></div>
-              <div class="field"><label for="f-enquiry">Enquiry preference</label>
-                <select class="input" id="f-enquiry"><option value="whatsapp">WhatsApp first</option>
-                <option value="call">Call first</option><option value="email">Email first</option></select></div>
-              <div class="field field-full"><label for="f-offer">Current offer / discount</label><input class="input" id="f-offer" maxlength="160" placeholder="e.g. 10% off for Card Sathi customers"></div>
-              <div class="field field-full"><label for="f-services-priced">Services / products with prices</label>
-                <textarea class="input" id="f-services-priced" rows="4" placeholder="Cappuccino - NPR 320&#10;Berry Dessert - NPR 420&#10;Home Delivery"></textarea>
-                <p class="hint">One per line. Price is optional: “Name - NPR 320”.</p></div>
-              <div class="field"><label for="f-tiktok">TikTok link</label><input class="input" id="f-tiktok" inputmode="url" placeholder="tiktok.com/@yourpage"></div>
-              <div class="field"><label for="f-youtube">YouTube link</label><input class="input" id="f-youtube" inputmode="url" placeholder="youtube.com/@yourchannel"></div>
-              <div class="field"><label for="f-linkedin">LinkedIn link</label><input class="input" id="f-linkedin" inputmode="url" placeholder="linkedin.com/in/you"></div>
-              <div class="field"><label for="f-delivery">Home delivery</label>
-                <label style="display:flex;gap:10px;align-items:center;font-weight:600;text-transform:none;letter-spacing:0">
-                <input type="checkbox" id="f-delivery" style="width:20px;height:20px"> Home delivery available</label></div>
-              <div class="field"><label for="f-cover">Cover photo</label><input class="input" id="f-cover" type="file" accept="image/png,image/jpeg,image/webp"></div>
-              <div class="field"><label for="f-owner-photo">Owner photo</label><input class="input" id="f-owner-photo" type="file" accept="image/png,image/jpeg,image/webp"></div>
-              <div class="field"><label for="f-payment-label">Payment QR type (optional)</label>
-                <select class="input" id="f-payment-label"><option>eSewa</option><option>Khalti</option>
-                <option>FonePay</option><option>Bank QR</option><option>Other</option></select></div>
-              <div class="field"><label for="f-payment-qr">Payment QR image (optional)</label>
-                <input class="input" id="f-payment-qr" type="file" accept="image/png,image/jpeg,image/webp">
-                <p class="hint">Shown on your card only if you upload it. Customers scan to pay you directly.</p></div>
-              <div class="field field-full">
-                <label>Card design</label>
-                <div class="template-picker" id="templatePicker" role="radiogroup" aria-label="Card design"></div>
+            </fieldset>
+
+            <fieldset class="form-step hidden" data-step="2">
+              <legend>Step 2 · Business details <span class="optional">(all optional)</span></legend>
+              <div class="form-grid">
+                <div class="field field-full"><label for="f-tagline">Tagline</label><input class="input" id="f-tagline" maxlength="120" placeholder="Serving coffee since 2026"></div>
+                <div class="field field-full"><label for="f-description">About your business</label><textarea class="input" id="f-description" rows="3" maxlength="600" placeholder="What do you offer? Why should customers choose you?"></textarea></div>
+                <div class="field"><label for="f-hours">Opening hours</label><input class="input" id="f-hours" maxlength="80" placeholder="Daily 7 AM – 10 PM"></div>
+                <div class="field"><label for="f-email">Email</label><input class="input" id="f-email" type="email" autocomplete="email" placeholder="hello@yourbusiness.com"></div>
+                <div class="field"><label for="f-website">Website</label><input class="input" id="f-website" inputmode="url" placeholder="yourbusiness.com"></div>
+                <div class="field"><label for="f-maps">Google Maps link</label><input class="input" id="f-maps" inputmode="url" placeholder="maps.google.com/..."></div>
+                <div class="field"><label for="f-facebook">Facebook</label><input class="input" id="f-facebook" inputmode="url" placeholder="facebook.com/yourpage"></div>
+                <div class="field"><label for="f-instagram">Instagram</label><input class="input" id="f-instagram" inputmode="url" placeholder="instagram.com/yourpage"></div>
               </div>
-              <div class="field">
-                <label for="f-accent">Accent colour</label>
-                <div class="accent-row"><input type="color" id="f-accent" value="#e8a33d"><span class="hint">Gold, green, blue — your brand colour.</span></div>
+              <details class="advanced"><summary>More social links</summary>
+                <div class="form-grid">
+                  <div class="field"><label for="f-tiktok">TikTok</label><input class="input" id="f-tiktok" inputmode="url" placeholder="tiktok.com/@yourpage"></div>
+                  <div class="field"><label for="f-youtube">YouTube</label><input class="input" id="f-youtube" inputmode="url" placeholder="youtube.com/@yourchannel"></div>
+                  <div class="field"><label for="f-linkedin">LinkedIn</label><input class="input" id="f-linkedin" inputmode="url" placeholder="linkedin.com/in/you"></div>
+                </div></details>
+            </fieldset>
+
+            <fieldset class="form-step hidden" data-step="3">
+              <legend>Step 3 · Services &amp; products <span class="optional">(all optional)</span></legend>
+              <div class="form-grid">
+                <div class="field field-full"><label for="f-services">Services / tags</label><input class="input" id="f-services" placeholder="Coffee, Pastry, Brunch (comma separated)"><p class="hint">Up to 8, shown on the back of your card.</p></div>
+                <div class="field field-full"><label for="f-services-priced">Products &amp; services with prices</label>
+                  <textarea class="input" id="f-services-priced" rows="4" placeholder="Cappuccino - NPR 320&#10;Berry Dessert - NPR 420&#10;Home Delivery"></textarea>
+                  <p class="hint">One per line. Price optional: “Name - NPR 320”.</p></div>
+                <div class="field field-full"><label for="f-offer">Current offer / discount</label><input class="input" id="f-offer" maxlength="160" placeholder="e.g. 10% off for Card Sathi customers"></div>
+                <div class="field"><label for="f-areas">Areas served</label><input class="input" id="f-areas" maxlength="200" placeholder="Lakeside, Baidam, Damside"></div>
+                <div class="field"><label for="f-languages">Languages spoken</label><input class="input" id="f-languages" maxlength="120" placeholder="Nepali, English, Hindi"></div>
+                <div class="field"><label class="check-label" for="f-delivery"><input type="checkbox" id="f-delivery"> Home delivery available</label></div>
               </div>
+              <details class="advanced"><summary>Advanced details</summary>
+                <div class="form-grid">
+                  <div class="field"><label for="f-established">Established year</label><input class="input" id="f-established" maxlength="20" placeholder="2019"></div>
+                  <div class="field"><label for="f-enquiry">Enquiry preference</label>
+                    <select class="input" id="f-enquiry"><option value="whatsapp">WhatsApp first</option>
+                    <option value="call">Call first</option><option value="email">Email first</option></select></div>
+                </div></details>
+            </fieldset>
+
+            <fieldset class="form-step hidden" data-step="4">
+              <legend>Step 4 · Card customization</legend>
+              <div class="field"><label id="templatePickerLabel">Choose a template</label>
+                <div class="template-picker" id="templatePicker" role="radiogroup" aria-labelledby="templatePickerLabel"></div></div>
+              <div class="form-grid">
+                <div class="field"><label for="f-accent">Accent colour</label>
+                  <div class="accent-row"><input type="color" id="f-accent" value="#e8a33d"><span class="hint">Your brand colour.</span></div></div>
+                <div class="field"><label for="f-font">Typography</label>
+                  <select class="input" id="f-font"><option value="serif">Elegant serif</option>
+                  <option value="modern">Modern clean</option><option value="rounded">Friendly rounded</option></select></div>
+                <div class="field"><label for="f-logo-pos">Logo position</label>
+                  <select class="input" id="f-logo-pos"><option value="left">Left</option>
+                  <option value="center">Center</option><option value="right">Right</option></select></div>
+                <div class="field"><label for="f-cover">Cover photo <span class="optional">(optional)</span></label>
+                  <input class="input" id="f-cover" type="file" accept="image/png,image/jpeg,image/webp">
+                  <img class="cover-preview" id="coverPreview" alt="Cover preview"></div>
+                <div class="field"><label for="f-owner-photo">Owner photo <span class="optional">(optional)</span></label>
+                  <input class="input" id="f-owner-photo" type="file" accept="image/png,image/jpeg,image/webp"></div>
+                <div class="field"><label for="f-payment-label">Payment QR type</label>
+                  <select class="input" id="f-payment-label"><option>eSewa</option><option>Khalti</option>
+                  <option>FonePay</option><option>Bank QR</option><option>Other</option></select></div>
+                <div class="field"><label for="f-payment-qr">Payment QR image <span class="optional">(optional)</span></label>
+                  <input class="input" id="f-payment-qr" type="file" accept="image/png,image/jpeg,image/webp">
+                  <p class="hint warn-hint">⚠️ If you upload a payment QR, anyone opening your card can see and scan it. Only upload your business payment QR.</p></div>
+              </div>
+              <button class="btn btn-small" type="button" id="resetCustom">Reset customization</button>
+            </fieldset>
+
+            <fieldset class="form-step hidden" data-step="5">
+              <legend>Step 5 · Preview &amp; publish</legend>
+              <div id="reviewBox" class="review-box"></div>
+              <p class="hint">Everything above becomes <strong>public</strong> on your card link and in the directory on this device. In this testing phase your record is stored in this browser and inside your share/QR link — there is no central server yet.</p>
+              <label class="check-label consent" for="f-consent">
+                <input type="checkbox" id="f-consent" required>
+                <span>I agree to show my business contact details publicly on my card and in the directory.
+                <a href="#" id="privacyLink">Privacy &amp; Terms</a></span></label>
+            </fieldset>
+
+            <div class="hp" aria-hidden="true"><label>Leave this empty<input id="f-website-check" tabindex="-1" autocomplete="off"></label></div>
+            <div class="step-nav">
+              <button class="btn" type="button" id="stepBack">← Back</button>
+              <button class="btn btn-solid" type="button" id="stepNext">Continue →</button>
+              <button class="btn btn-solid hidden" type="submit" id="stepSubmit">Publish my free card</button>
             </div>
-            <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">
-              <label>Leave this empty<input id="f-website-check" tabindex="-1" autocomplete="off"></label></div>
-            <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:.92rem">
-              <input type="checkbox" id="f-consent" required style="width:20px;height:20px;margin-top:2px">
-              <span>I agree to show my business contact details publicly on my card and in the directory.
-              <a href="#" id="privacyLink">Privacy &amp; Terms</a></span></label>
-            <button class="btn btn-solid" type="submit" style="width:100%;margin-top:8px">Create my card — free</button>
-            <p class="hint" style="margin-top:12px">By registering you agree your business details may be shown publicly after approval. Never share passwords or private documents here.</p>
+            <p class="hint">Never share passwords or private documents here. Registering the same business again updates its card.</p>
           </form>
 
           <div class="preview-sticky">
             <p class="preview-label">Live preview — tap card to flip</p>
             <div id="livePreview"></div>
-            <div id="successBox" style="margin-top:22px"></div>
+            <div id="successBox"></div>
           </div>
         </div>
       </div>
@@ -181,24 +221,62 @@
 
     <section class="section section-alt" id="directory">
       <div class="wrap">
-        <div class="section-head">
-          <span class="eyebrow">Business directory</span>
-          <h2>Find local businesses</h2>
-          <p>Businesses appear here instantly. Sample cards are marked “Sample” so you can see how yours will look.</p>
-        </div>
-        <div class="dir-controls">
+        <div class="section-head"><span class="eyebrow">Business directory</span>
+          <h2>Discover local businesses</h2>
+          <p>Cards created on this device appear instantly. Sample businesses are clearly marked — central nationwide listing arrives with the shared backend.</p></div>
+        <div class="dir-controls" role="search">
           <input class="input search" id="dirSearch" type="search" placeholder="Search business, city or service…" aria-label="Search directory">
           <select class="input" id="dirCategory" aria-label="Filter by category"></select>
           <select class="input" id="dirCity" aria-label="Filter by city"><option value="all">All cities</option></select>
+          <select class="input" id="dirService" aria-label="Filter by service"><option value="all">All services</option></select>
           <select class="input" id="dirSort" aria-label="Sort directory">
-            <option value="featured">Sort: Featured first</option>
-            <option value="newest">Sort: Newest</option>
+            <option value="featured">Sort: Featured first</option><option value="newest">Sort: Newest</option>
             <option value="name">Sort: Name A–Z</option></select>
-          <label style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:.9rem">
-            <input type="checkbox" id="dirOpenNow" style="width:19px;height:19px"> Open now</label>
+          <label class="check-label" for="dirOpenNow"><input type="checkbox" id="dirOpenNow"> Open now</label>
+          <button class="btn btn-small" type="button" id="dirClear">Clear filters</button>
         </div>
+        <p class="dir-count" id="dirCount" aria-live="polite"></p>
         <div class="dir-grid" id="dirGrid"></div>
-        <div class="empty-state hidden" id="dirEmpty">No businesses match your search yet. <a href="#create">Be the first to register →</a></div>
+        <div class="empty-state hidden" id="dirEmpty">
+          <div class="empty-art" aria-hidden="true">🔍</div>
+          <h3>No businesses match yet</h3>
+          <p>Try a different search or clear the filters — or be the first business here.</p>
+          <a class="btn btn-solid" href="#create">Create Your Free Card</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="why">
+      <div class="wrap why-grid">
+        <div><span class="eyebrow">Why Card Sathi</span>
+          <h2>Built for Nepali businesses, not adapted for them</h2>
+          <p class="lead">Nepal phone formatting, WhatsApp-first enquiries, eSewa/Khalti/FonePay payment QR, Nepali + English labels, and designs inspired by Himalayan mornings.</p></div>
+        <ul class="why-list">
+          <li><strong>QR that opens your card</strong> — never a contact form. Scan, see your business, tap to call.</li>
+          <li><strong>Printable QR visiting card</strong> — download a proper card photo with your logo for the counter.</li>
+          <li><strong>Honest testing phase</strong> — your link works everywhere today; shared directory sync is next.</li>
+          <li><strong>No app needed</strong> — customers just scan with their phone camera.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="faq">
+      <div class="wrap faq-wrap">
+        <div class="section-head"><span class="eyebrow">Frequently asked questions</span><h2>Questions, answered</h2></div>
+        <details><summary>Is Card Sathi really free?</summary><p>Yes. Creating your card, sharing your link and downloading your QR visiting card are free.</p></details>
+        <details><summary>What happens when someone scans my QR code?</summary><p>Your virtual visiting card opens directly — photo, name, call, WhatsApp, directions, services and socials. It never opens an “add to contacts” form; saving contact is an optional button on your card.</p></details>
+        <details><summary>Where is my business information stored?</summary><p>In this testing phase, on the device where you registered and inside your share/QR link itself. That is why your link works on any phone, while the directory on another phone does not sync yet. A shared backend is the next phase.</p></details>
+        <details><summary>Can I update my card later?</summary><p>Register again with the same business name or phone on the same device and your card updates in place — no duplicate listing.</p></details>
+        <details><summary>Is my payment QR safe to upload?</summary><p>It becomes public on your card so customers can pay you. Only upload your business payment QR, and customers are reminded to confirm the payee name before paying.</p></details>
+        <details><summary>Do customers need an app?</summary><p>No. Any phone camera can scan the QR and open your card in the browser.</p></details>
+      </div>
+    </section>
+
+    <section class="section final-cta">
+      <div class="wrap">
+        <h2>Your complete digital business identity starts here.</h2>
+        <p>Join Card Sathi free and give every customer one QR code for everything.</p>
+        <a class="btn btn-saffron btn-lg" href="#create">Create Your Free Card</a>
       </div>
     </section>
   </div>
@@ -206,28 +284,25 @@
 
 <footer class="footer no-print">
   <div class="wrap footer-grid">
-    <div>
-      <a class="logo" href="#top" style="color:#fff"><span class="logo-mark">C</span><span>Card Sathi</span></a>
-      <p>Free professional digital visiting cards for every business in Nepal. Made with ❤️ in Pokhara by Brishab Chalise.</p>
-    </div>
-    <div>
-      <p style="margin:0 0 10px"><a href="#create">Create a card</a> · <a href="#directory">Directory</a> · <a href="admin.html">Admin panel</a></p>
-      <p>Static MVP: cards are stored on this device and shared by link. A shared backend is the next step for a nationwide directory.</p>
-    </div>
+    <div><a class="logo" href="#top" style="color:#fff"><span class="logo-mark" aria-hidden="true">C</span><span>Card Sathi</span></a>
+      <p>Your complete digital business identity. Free premium digital visiting cards for every business in Nepal. Made with ❤️ in Pokhara by Brishab Chalise.</p></div>
+    <nav aria-label="Footer"><p><a href="#create">Create a card</a> · <a href="#templates">Designs</a> · <a href="#directory">Directory</a> · <a href="#faq">FAQ</a> · <a href="admin.html">Admin panel</a></p>
+      <p>Testing phase: cards are stored on this device and shared by self-contained link. A shared backend is the next step for a nationwide directory.</p></nav>
   </div>
 </footer>
 
 <div class="modal" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
   <div class="modal-box">
-    <h3 id="privacyTitle" style="font-size:1.6rem;margin-bottom:16px">Privacy &amp; Terms</h3>
-    <p><strong>What is public:</strong> the business details you submit — name, contact number, address, links and photos — appear on your card link and, after admin approval, in the directory.</p>
-    <p style="margin-top:12px"><strong>Static MVP storage:</strong> records are stored in this browser (localStorage) and inside your share link. There is no central server yet, so the directory on another phone will not automatically show your listing until the backend phase launches.</p>
-    <p style="margin-top:12px"><strong>Your responsibility:</strong> only register a business you own or represent, with correct details. Do not upload passwords, citizenship or bank documents. Payment QR images are shown publicly if you upload them.</p>
-    <p style="margin-top:12px"><strong>Moderation:</strong> listings can be approved, rejected, featured, verified or removed by the admin. Fake or harmful listings will be removed.</p>
-    <button class="btn btn-solid btn-small" type="button" id="privacyClose" style="margin-top:20px">I understand</button>
+    <h3 id="privacyTitle">Privacy &amp; Terms</h3>
+    <p><strong>What is public:</strong> the business details you submit — name, contact number, address, links, services, offers and photos — appear on your card link and in the directory on this device.</p>
+    <p><strong>Testing-phase storage:</strong> records live in this browser (localStorage) and inside your share/QR link. There is no central server yet, so the directory on another phone will not automatically show your listing until the backend phase. Anyone with your link can see your public card details.</p>
+    <p><strong>Payment QR warning:</strong> payment QR images you upload are public. Only upload your business payment QR.</p>
+    <p><strong>Your responsibility:</strong> only register a business you own or represent, with correct details. Never upload passwords, citizenship or bank documents.</p>
+    <p><strong>Moderation:</strong> on this device, the local admin can approve, reject, feature, verify or remove listings. Central approval arrives with the shared backend.</p>
+    <button class="btn btn-solid btn-small" type="button" id="privacyClose">I understand</button>
   </div>
 </div>
-<script src="assets/js/store.js?v=20261220c"></script>
-<script src="assets/js/app.js?v=20261220c"></script>
+<script src="assets/js/store.js?v=20261220d"></script>
+<script src="assets/js/app.js?v=20261220d"></script>
 </body>
 </html>
