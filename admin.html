@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Card Sathi</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="logo" href="index.html"><span class="logo-mark">C</span>
+      <span>Card Sathi<small>Admin Panel</small></span></a>
+    <nav class="nav-links" aria-label="Admin">
+      <a href="index.html">View site</a>
+      <button class="btn btn-small hidden" id="lockBtn" type="button">Lock admin</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" style="padding:44px 0 80px">
+  <!-- Local PIN gate: demo/local protection only, not server security -->
+  <section class="gate" id="gate">
+    <span class="eyebrow">Admin access</span>
+    <h2 id="gateTitle">Enter admin PIN</h2>
+    <p style="color:var(--muted);margin:12px 0 22px" id="gateText">
+      This static MVP stores records only in this browser. The PIN is a local
+      lock for this device — real production needs backend login (see README).
+    </p>
+    <div id="gateAlert"></div>
+    <form id="gateForm">
+      <div class="field"><label for="pin">Admin PIN (4–12 digits)</label>
+        <input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" required></div>
+      <div class="field hidden" id="pinConfirmWrap"><label for="pinConfirm">Confirm PIN</label>
+        <input class="input" id="pinConfirm" type="password" inputmode="numeric" autocomplete="new-password"></div>
+      <button class="btn btn-solid" type="submit" style="width:100%" id="gateSubmit">Unlock</button>
+    </form>
+  </section>
+
+  <section id="adminMain" class="hidden">
+    <span class="eyebrow">Manage businesses</span>
+    <h2 style="margin-bottom:8px">Admin dashboard</h2>
+    <p style="color:var(--muted);margin-bottom:30px">Approve registrations to list them in the directory on this device. Card share links work immediately, even before approval.</p>
+
+    <div class="admin-stats" id="stats"></div>
+
+    <div class="dir-controls">
+      <input class="input search" id="adminSearch" type="search" placeholder="Search name, phone, city…" aria-label="Search records">
+      <select class="input" id="statusFilter" aria-label="Filter by status">
+        <option value="all">All statuses</option><option value="pending">Pending</option>
+        <option value="approved">Approved</option><option value="rejected">Rejected</option>
+      </select>
+      <select class="input" id="categoryFilter" aria-label="Filter by category"></select>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px">
+      <button class="btn btn-small" id="exportCsv" type="button">Export CSV</button>
+      <button class="btn btn-small" id="exportJson" type="button">Export JSON</button>
+      <label class="btn btn-small" for="importJson" style="cursor:pointer">Import JSON</label>
+      <input class="hidden" id="importJson" type="file" accept="application/json,.json">
+      <button class="btn btn-small" id="toggleSamples" type="button">Clear samples</button>
+    </div>
+    <div id="adminAlert"></div>
+
+    <div class="table-wrap">
+      <table aria-label="Business records">
+        <thead><tr>
+          <th>Business</th><th>Contact</th><th>Category / City</th>
+          <th>Status</th><th>Registered</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="recordsBody"></tbody>
+      </table>
+    </div>
+    <div class="empty-state hidden" id="adminEmpty" style="margin-top:20px">No records match. New registrations from the home page will appear here as Pending.</div>
+  </section>
+</main>
+
+<div class="modal" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="modal-box">
+    <h3 id="editTitle" style="font-size:1.6rem;margin-bottom:20px">Edit business</h3>
+    <form id="editForm">
+      <input type="hidden" id="e-id">
+      <div class="form-grid">
+        <div class="field"><label for="e-name">Business name</label><input class="input" id="e-name" required></div>
+        <div class="field"><label for="e-owner">Contact person</label><input class="input" id="e-owner" required></div>
+        <div class="field"><label for="e-category">Category</label><select class="input" id="e-category"></select></div>
+        <div class="field"><label for="e-city">City</label><input class="input" id="e-city" required></div>
+        <div class="field"><label for="e-phone">Phone</label><input class="input" id="e-phone" required></div>
+        <div class="field"><label for="e-email">Email</label><input class="input" id="e-email" type="email"></div>
+        <div class="field field-full"><label for="e-tagline">Tagline</label><input class="input" id="e-tagline"></div>
+        <div class="field field-full"><label for="e-address">Address</label><input class="input" id="e-address" required></div>
+        <div class="field field-full"><label for="e-description">Description</label><textarea class="input" id="e-description" rows="3"></textarea></div>
+        <div class="field"><label for="e-status">Status</label>
+          <select class="input" id="e-status"><option value="pending">Pending</option>
+          <option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
+        <div class="field"><label for="e-featured">Featured</label>
+          <select class="input" id="e-featured"><option value="no">No</option><option value="yes">Yes</option></select></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn btn-solid btn-small" type="submit">Save changes</button>
+        <button class="btn btn-small" type="button" id="editCancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div><a class="logo" href="index.html" style="color:#fff"><span class="logo-mark">C</span><span>Card Sathi</span></a>
+    <p>Local admin for the static MVP. Connect Supabase for shared records and real admin login.</p></div>
+  </div>
+</footer>
+
+<script src="assets/js/store.js"></script>
+<script src="assets/js/admin.js"></script>
+</body>
+</html>
