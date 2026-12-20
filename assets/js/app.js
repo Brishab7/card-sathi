@@ -205,11 +205,18 @@
     if (errors.length) return showAlert('error', errors.join(' '));
     var records = S.loadRecords();
     var dup = S.findDuplicate(records, b);
-    if (dup && !window.confirm('A business with the same name or phone already exists ("' +
-        dup.name + '"). Register anyway?')) return;
-    b.id = state.formId; /* same ID in preview QR, share link and saved record */
-    b.createdAt = b.updatedAt = new Date().toISOString();
-    records.push(b);
+    if (dup) {
+      /* Re-registering the same business updates its card in place.
+         No blocking popup, no duplicate directory entries. */
+      b.id = dup.id;
+      b.createdAt = dup.createdAt;
+      b.updatedAt = new Date().toISOString();
+      records = records.map(function (r) { return r.id === dup.id ? b : r; });
+    } else {
+      b.id = state.formId; /* same ID in preview QR, share link and saved record */
+      b.createdAt = b.updatedAt = new Date().toISOString();
+      records.push(b);
+    }
     try { localStorage.setItem('cardsathi_last_submit', String(Date.now())); } catch (err) {}
     if (!S.saveRecords(records)) {
       return showAlert('error', 'Storage is full on this device. Try a smaller photo.');
@@ -227,7 +234,7 @@
       '<div style="text-align:center;margin-top:14px"><img alt="QR code for your visiting card" width="220" height="220" style="background:#fff;padding:10px;border-radius:16px" src="' + esc(qrUrl(link)) + '"><p class="hint" style="margin-top:10px">Scan this QR code — it opens your virtual visiting card directly. Print the QR Card for your counter.</p></div>';
     $('copyLinkBtn').addEventListener('click', function () { copyText(link, this); });
     $('successQrBtn').addEventListener('click', function () { downloadQrCard(b, link); });
-    showAlert('ok', 'Card created successfully. Your share link is ready below the preview.');
+    showAlert('ok', dup ? 'Card updated successfully. Your QR code and share link are ready below.' : 'Card created successfully. Your QR code and share link are ready below.');
     renderDirectory();
   });
 
