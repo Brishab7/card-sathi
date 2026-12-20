@@ -1,15 +1,19 @@
-/* Card Sathi local admin.
-   HONESTY NOTE: this static admin only manages records stored in THIS
-   browser. The PIN is a local device lock (hashed in localStorage),
-   not server security. Real multi-user production needs backend auth
-   (Supabase/Firebase/PHP-MySQL) — see README and supabase/schema.sql. */
+/* Card Sathi admin.
+   Admin access is fixed to the owner's PIN on every device: nobody can
+   create their own PIN. Only the SHA-256 hash is stored in code.
+   HONESTY NOTE: this is still a static site, so this gate protects the
+   panel UI only; records live in this browser and real production
+   security needs backend auth (Supabase/Firebase/PHP-MySQL). */
 (function () {
   'use strict';
   var S = window.CardSathi;
   var esc = S.escapeHtml;
   var $ = function (id) { return document.getElementById(id); };
-  var PIN_KEY = 'cardsathi_admin_pin_hash_v1';
+  var ADMIN_PIN_HASH = '3baf580b06bf035d59587281f8131d8b3f3020be63b54404bf8f7d299bafaa1d';
   var SESSION_KEY = 'cardsathi_admin_unlocked';
+  var FAIL_KEY = 'cardsathi_admin_fails';
+  /* Remove any per-device PIN created by older versions. */
+  try { localStorage.removeItem('cardsathi_admin_pin_hash_v1'); } catch (e) {}
 
   function sha256(text) {
     var data = new TextEncoder().encode('cardsathi:' + text);
@@ -19,44 +23,37 @@
       }).join('');
     });
   }
-
-  var storedHash = null;
-  try { storedHash = localStorage.getItem(PIN_KEY); } catch (e) {}
-  var firstUse = !storedHash;
-  if (firstUse) {
-    $('gateTitle').textContent = 'Set your admin PIN';
-    $('gateText').textContent = 'First time here: choose a PIN to lock the admin panel on this device. ' +
-      'This is a local lock only — records live in this browser until a backend is connected.';
-    $('pinConfirmWrap').classList.remove('hidden');
-    $('gateSubmit').textContent = 'Set PIN & open admin';
-  }
-
   function gateAlert(msg) {
     $('gateAlert').innerHTML = '<div class="alert alert-error" role="alert">' + esc(msg) + '</div>';
   }
-
   function unlock() {
-    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {}
+    try { sessionStorage.setItem(SESSION_KEY, '1'); localStorage.removeItem(FAIL_KEY); } catch (e) {}
     $('gate').classList.add('hidden');
     $('adminMain').classList.remove('hidden');
     $('lockBtn').classList.remove('hidden');
     render();
   }
-
   $('gateForm').addEventListener('submit', function (e) {
     e.preventDefault();
+    var fails = { count: 0, until: 0 };
+    try { fails = JSON.parse(localStorage.getItem(FAIL_KEY) || '{}') || fails; } catch (err) {}
+    if (fails.until && Date.now() < fails.until) {
+      return gateAlert('Too many wrong attempts. Wait ' +
+        Math.ceil((fails.until - Date.now()) / 1000) + ' seconds and try again.');
+    }
     var pin = $('pin').value.trim();
-    if (!/^\d{4,12}$/.test(pin)) return gateAlert('PIN must be 4–12 digits.');
+    if (!/^\d{4}$/.test(pin)) return gateAlert('Enter the 4-digit admin PIN.');
     sha256(pin).then(function (hash) {
-      if (firstUse) {
-        if (pin !== $('pinConfirm').value.trim()) return gateAlert('PINs do not match.');
-        try { localStorage.setItem(PIN_KEY, hash); } catch (err) {}
-        storedHash = hash; firstUse = false;
-        unlock();
-      } else if (hash === storedHash) {
+      if (hash === ADMIN_PIN_HASH) {
         unlock();
       } else {
-        gateAlert('Wrong PIN. Try again.');
+        fails.count = (fails.count || 0) + 1;
+        if (fails.count >= 5) { fails.until = Date.now() + 60000; fails.count = 0; }
+        try { localStorage.setItem(FAIL_KEY, JSON.stringify(fails)); } catch (err) {}
+        $('pin').value = '';
+        gateAlert(fails.until && Date.now() < fails.until
+          ? 'Too many wrong attempts. Admin locked for 60 seconds.'
+          : 'Wrong PIN. Admin access is for the Card Sathi owner only.');
       }
     });
   });
@@ -251,6 +248,6 @@
   });
 
   try {
-    if (sessionStorage.getItem(SESSION_KEY) === '1' && storedHash) unlock();
+    if (sessionStorage.getItem(SESSION_KEY) === '1') unlock();
   } catch (e) {}
 })();

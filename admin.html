@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261220f">
+<link rel="stylesheet" href="assets/css/style.css?v=20261220g">
 </head>
 <body>
 <header class="site-header">
@@ -24,21 +24,19 @@
 </header>
 
 <main class="wrap" style="padding:44px 0 80px">
-  <!-- Local PIN gate: demo/local protection only, not server security -->
+  <!-- Owner-only admin PIN gate. Static site: protects panel UI; backend auth needed for real security. -->
   <section class="gate" id="gate">
     <span class="eyebrow">Admin access</span>
     <h2 id="gateTitle">Enter admin PIN</h2>
     <p style="color:var(--muted);margin:12px 0 22px" id="gateText">
-      This static MVP stores records only in this browser. The PIN is a local
-      lock for this device — real production needs backend login (see README).
+      Admin access is for the Card Sathi owner only. Enter the owner PIN to
+      open the panel. Nobody can create their own PIN on any device.
     </p>
     <div id="gateAlert"></div>
     <form id="gateForm">
-      <div class="field"><label for="pin">Admin PIN (4–12 digits)</label>
+      <div class="field"><label for="pin">Owner admin PIN</label>
         <input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" required></div>
-      <div class="field hidden" id="pinConfirmWrap"><label for="pinConfirm">Confirm PIN</label>
-        <input class="input" id="pinConfirm" type="password" inputmode="numeric" autocomplete="new-password"></div>
-      <button class="btn btn-solid" type="submit" style="width:100%" id="gateSubmit">Unlock</button>
+      <button class="btn btn-solid" type="submit" style="width:100%" id="gateSubmit">Open admin panel</button>
     </form>
   </section>
 
@@ -46,7 +44,7 @@
     <span class="eyebrow">Manage businesses</span>
     <h2 style="margin-bottom:8px">Admin dashboard</h2>
     <p style="color:var(--muted);margin-bottom:18px">New cards list instantly in the directory on this device. Use this panel to reject, feature, verify, edit or remove listings. Card share/QR links work on any phone.</p>
-    <div class="admin-banner"><strong>Browser-local admin.</strong> Records and this PIN live only in this browser. Central admin for all businesses arrives with the shared backend.</div>
+    <div class="admin-banner"><strong>Owner admin.</strong> Records on this device are managed here. Central admin for all businesses arrives with the shared backend.</div>
 
     <div class="admin-stats" id="stats"></div>
 
@@ -118,7 +116,7 @@
   </div>
 </footer>
 
-<script src="assets/js/store.js?v=20261220f"></script>
-<script src="assets/js/admin.js?v=20261220f"></script>
+<script src="assets/js/store.js?v=20261220g"></script>
+<script src="assets/js/admin.js?v=20261220g"></script>
 </body>
 </html>
