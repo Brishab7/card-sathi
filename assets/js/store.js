@@ -251,8 +251,14 @@
       return expandRecord(JSON.parse(json));
     } catch (e) { return null; }
   }
+  var CANONICAL_BASE = 'https://brishab7.github.io/card-sathi/';
   function cardLink(record, baseUrl) {
+    /* QR codes must always open the virtual visiting card page, never a
+       vCard/contact form. Use the published site as the base unless the
+       app is already running on that exact published address, so printed
+       QR cards work from any preview or local copy too. */
     var base = String(baseUrl || '').split('#')[0];
+    if (base.indexOf(CANONICAL_BASE) !== 0) base = CANONICAL_BASE;
     return base + '#/c/' + encodeCard(record);
   }
 

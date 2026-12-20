@@ -428,38 +428,63 @@
     }).catch(function () { window.open(qrUrl(link), '_blank'); });
   }
   function downloadQrCard(b, link) {
-    loadImage(qrUrl(link)).then(function (qr) {
+    var photoSrc = b.photo || b.ownerPhoto || b.cover || '';
+    var photoPromise = photoSrc
+      ? loadImage(photoSrc).catch(function () { return null; })
+      : Promise.resolve(null);
+    Promise.all([loadImage(qrUrl(link)), photoPromise]).then(function (values) {
+      var qr = values[0], photo = values[1];
       var W = 1200, H = 760;
       var canvas = document.createElement('canvas');
       canvas.width = W; canvas.height = H;
       var ctx = canvas.getContext('2d');
       var colors = TEMPLATE_COLORS[b.template] || TEMPLATE_COLORS['midnight-gold'];
+      var accent = b.accent || '#e8a33d';
       var grad = ctx.createLinearGradient(0, 0, W, H);
       grad.addColorStop(0, colors[0]); grad.addColorStop(1, '#00000055');
       ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = b.accent || '#e8a33d'; ctx.fillRect(0, 0, 14, H);
+      ctx.fillStyle = accent; ctx.fillRect(0, 0, 14, H);
       /* mountain line motif */
       ctx.strokeStyle = 'rgba(255,255,255,.20)'; ctx.lineWidth = 3; ctx.beginPath();
       ctx.moveTo(0, H - 60); ctx.lineTo(180, H - 190); ctx.lineTo(300, H - 110);
       ctx.lineTo(470, H - 260); ctx.lineTo(620, H - 130); ctx.lineTo(790, H - 280);
       ctx.lineTo(960, H - 150); ctx.lineTo(W, H - 230); ctx.stroke();
+      /* Business photo / logo, so the download looks like a proper visiting card */
+      var textX = 70;
+      if (photo) {
+        var cx = 140, cy = 140, r = 72;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+        var scale = Math.max((r * 2) / photo.width, (r * 2) / photo.height);
+        var dw = photo.width * scale, dh = photo.height * scale;
+        ctx.drawImage(photo, cx - dw / 2, cy - dh / 2, dw, dh);
+        ctx.restore();
+        ctx.strokeStyle = accent; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        textX = 245;
+      }
       ctx.fillStyle = colors[1];
-      ctx.font = '700 34px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText((b.category + ' · ' + b.city).toUpperCase(), 70, 105);
-      ctx.font = '700 84px Georgia, serif';
-      wrapText(ctx, b.name, 70, 205, 640, 92, 2);
-      ctx.fillStyle = b.accent || '#e8a33d';
-      ctx.font = '600 40px "Plus Jakarta Sans", sans-serif';
-      if (b.tagline) wrapText(ctx, b.tagline, 70, 400, 640, 50, 2);
+      ctx.font = '700 32px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText((b.category + ' \u00b7 ' + b.city).toUpperCase(), textX, 120);
+      ctx.font = '700 76px Georgia, serif';
+      wrapText(ctx, b.name, textX, 205, 620 - (textX - 70), 86, 2);
+      ctx.fillStyle = accent;
+      ctx.font = '600 38px "Plus Jakarta Sans", sans-serif';
+      if (b.tagline) wrapText(ctx, b.tagline, 70, 405, 620, 48, 2);
       ctx.fillStyle = colors[1];
-      ctx.font = '500 38px "Plus Jakarta Sans", sans-serif';
-      var y = 510;
-      if (b.owner) { ctx.fillText(b.owner, 70, y); y += 56; }
-      if (b.phone) { ctx.fillText('Call: ' + S.formatPhoneNP(b.phone), 70, y); y += 56; }
+      ctx.font = '500 36px "Plus Jakarta Sans", sans-serif';
+      var y = 500;
+      if (b.owner) { ctx.fillText(b.owner, 70, y); y += 52; }
+      if (b.phone) { ctx.fillText('Call / WhatsApp: ' + S.formatPhoneNP(b.phone), 70, y); y += 52; }
+      ctx.font = '500 30px "Plus Jakarta Sans", sans-serif';
+      var place = [b.address, b.city].filter(Boolean).join(', ');
+      if (place) { wrapText(ctx, place, 70, y, 620, 38, 2); y += 44; }
+      var social = b.facebook || b.instagram || b.website || '';
+      if (social) { ctx.fillText(social.replace(/^https?:\/\//, ''), 70, y); }
       ctx.font = '600 30px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText('Scan to view our digital visiting card', 70, H - 70);
-      /* QR panel */
+      ctx.fillText('Scan to view our digital visiting card', 70, H - 62);
+      /* QR panel: encodes the visiting-card page URL, never a contact form */
       var qrSize = 400, qrX = W - qrSize - 70, qrY = 120;
       ctx.fillStyle = '#ffffff';
       roundRect(ctx, qrX - 24, qrY - 24, qrSize + 48, qrSize + 48, 28); ctx.fill();
