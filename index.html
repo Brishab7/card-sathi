@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261220e">
+<link rel="stylesheet" href="assets/css/style.css?v=20261220f">
 </head>
 <body>
 <a class="skip-link" href="#create">Skip to create your card</a>
@@ -103,6 +103,10 @@
         <div class="create-grid">
           <form class="form-card" id="bizForm" novalidate>
             <ol class="progress" id="formProgress" aria-label="Registration progress"></ol>
+            <div id="draftBanner" class="alert alert-warn hidden" role="status">
+              <strong>Draft found.</strong> You have an unfinished card saved on this device.
+              <span class="draft-actions"><button class="btn btn-solid btn-small" type="button" id="draftContinue">Continue draft</button>
+              <button class="btn btn-small" type="button" id="draftFresh">Start fresh</button></span></div>
             <div id="formAlert" aria-live="polite"></div>
 
             <fieldset class="form-step" data-step="1">
@@ -169,7 +173,9 @@
                 <div class="template-picker" id="templatePicker" role="radiogroup" aria-labelledby="templatePickerLabel"></div></div>
               <div class="form-grid">
                 <div class="field"><label for="f-accent">Accent colour</label>
-                  <div class="accent-row"><input type="color" id="f-accent" value="#e8a33d"><span class="hint">Your brand colour.</span></div></div>
+                  <div class="accent-row"><input type="color" id="f-accent" value="#e8a33d" aria-label="Pick accent colour">
+                  <input class="input accent-hex" id="f-accent-hex" value="#e8a33d" maxlength="7" aria-label="Accent colour hex code"></div>
+                  <div class="accent-swatches" id="accentSwatches" role="group" aria-label="Preset accent colours"></div></div>
                 <div class="field"><label for="f-font">Typography</label>
                   <select class="input" id="f-font"><option value="serif">Elegant serif</option>
                   <option value="modern">Modern clean</option><option value="rounded">Friendly rounded</option></select></div>
@@ -180,12 +186,14 @@
                   <input class="input" id="f-cover" type="file" accept="image/png,image/jpeg,image/webp">
                   <img class="cover-preview" id="coverPreview" alt="Cover preview"></div>
                 <div class="field"><label for="f-owner-photo">Owner photo <span class="optional">(optional)</span></label>
-                  <input class="input" id="f-owner-photo" type="file" accept="image/png,image/jpeg,image/webp"></div>
+                  <input class="input" id="f-owner-photo" type="file" accept="image/png,image/jpeg,image/webp">
+                  <img class="photo-preview" id="ownerPreview" alt="Owner photo preview"></div>
                 <div class="field"><label for="f-payment-label">Payment QR type</label>
                   <select class="input" id="f-payment-label"><option>eSewa</option><option>Khalti</option>
                   <option>FonePay</option><option>Bank QR</option><option>Other</option></select></div>
                 <div class="field"><label for="f-payment-qr">Payment QR image <span class="optional">(optional)</span></label>
                   <input class="input" id="f-payment-qr" type="file" accept="image/png,image/jpeg,image/webp">
+                  <img class="photo-preview" id="paymentPreview" alt="Payment QR preview">
                   <p class="hint warn-hint">⚠️ If you upload a payment QR, anyone opening your card can see and scan it. Only upload your business payment QR.</p></div>
               </div>
               <button class="btn btn-small" type="button" id="resetCustom">Reset customization</button>
@@ -194,7 +202,7 @@
             <fieldset class="form-step hidden" data-step="5">
               <legend>Step 5 · Preview &amp; publish</legend>
               <div id="reviewBox" class="review-box"></div>
-              <p class="hint">Everything above becomes <strong>public</strong> on your card link and in the directory on this device. In this testing phase your record is stored in this browser and inside your share/QR link — there is no central server yet.</p>
+              <p class="hint">Everything above becomes <strong>public</strong> on your card link and in the directory on this device. Your record is stored in this browser and inside your share/QR link — there is no central server yet.</p>
               <label class="check-label consent" for="f-consent">
                 <input type="checkbox" id="f-consent" required>
                 <span>I agree to show my business contact details publicly on my card and in the directory.
@@ -207,7 +215,8 @@
               <button class="btn btn-solid" type="button" id="stepNext">Continue →</button>
               <button class="btn btn-solid hidden" type="submit" id="stepSubmit">Publish my free card</button>
             </div>
-            <p class="hint">Never share passwords or private documents here. Registering the same business again updates its card.</p>
+            <p class="hint">Fields marked * are required; everything else is optional and can be added later. Details you publish become public on your card link. Your draft auto-saves on this device (text only, no photos). Never share passwords or private documents here. Registering the same business again updates its card.</p>
+            <button class="btn btn-small" type="button" id="resetForm">Reset form</button>
           </form>
 
           <div class="preview-sticky">
@@ -225,7 +234,8 @@
           <h2>Discover local businesses</h2>
           <p>Cards created on this device appear instantly. Sample businesses are clearly marked — central nationwide listing arrives with the shared backend.</p></div>
         <div class="dir-controls" role="search">
-          <input class="input search" id="dirSearch" type="search" placeholder="Search business, city or service…" aria-label="Search directory">
+          <input class="input search" id="dirSearch" type="search" list="dirSuggestions" placeholder="Search business, city or service…" aria-label="Search directory">
+          <datalist id="dirSuggestions"></datalist>
           <select class="input" id="dirCategory" aria-label="Filter by category"></select>
           <select class="input" id="dirCity" aria-label="Filter by city"><option value="all">All cities</option></select>
           <select class="input" id="dirService" aria-label="Filter by service"><option value="all">All services</option></select>
@@ -254,7 +264,7 @@
         <ul class="why-list">
           <li><strong>QR that opens your card</strong> — never a contact form. Scan, see your business, tap to call.</li>
           <li><strong>Printable QR visiting card</strong> — download a proper card photo with your logo for the counter.</li>
-          <li><strong>Honest testing phase</strong> — your link works everywhere today; shared directory sync is next.</li>
+          <li><strong>Honest by design</strong> — your link works everywhere today; shared directory sync is next.</li>
           <li><strong>No app needed</strong> — customers just scan with their phone camera.</li>
         </ul>
       </div>
@@ -265,7 +275,7 @@
         <div class="section-head"><span class="eyebrow">Frequently asked questions</span><h2>Questions, answered</h2></div>
         <details><summary>Is Card Sathi really free?</summary><p>Yes. Creating your card, sharing your link and downloading your QR visiting card are free.</p></details>
         <details><summary>What happens when someone scans my QR code?</summary><p>Your virtual visiting card opens directly — photo, name, call, WhatsApp, directions, services and socials. It never opens an “add to contacts” form; saving contact is an optional button on your card.</p></details>
-        <details><summary>Where is my business information stored?</summary><p>In this testing phase, on the device where you registered and inside your share/QR link itself. That is why your link works on any phone, while the directory on another phone does not sync yet. A shared backend is the next phase.</p></details>
+        <details><summary>Where is my business information stored?</summary><p>On the device where you registered and inside your share/QR link itself. That is why your link works on any phone, while the directory on another phone does not sync yet. A shared backend is the next phase.</p></details>
         <details><summary>Can I update my card later?</summary><p>Register again with the same business name or phone on the same device and your card updates in place — no duplicate listing.</p></details>
         <details><summary>Is my payment QR safe to upload?</summary><p>It becomes public on your card so customers can pay you. Only upload your business payment QR, and customers are reminded to confirm the payee name before paying.</p></details>
         <details><summary>Do customers need an app?</summary><p>No. Any phone camera can scan the QR and open your card in the browser.</p></details>
@@ -287,7 +297,7 @@
     <div><a class="logo" href="#top" style="color:#fff"><span class="logo-mark" aria-hidden="true">C</span><span>Card Sathi</span></a>
       <p>Your complete digital business identity. Free premium digital visiting cards for every business in Nepal. Made with ❤️ in Pokhara by Brishab Chalise.</p></div>
     <nav aria-label="Footer"><p><a href="#create">Create a card</a> · <a href="#templates">Designs</a> · <a href="#directory">Directory</a> · <a href="#faq">FAQ</a> · <a href="admin.html">Admin panel</a></p>
-      <p>Testing phase: cards are stored on this device and shared by self-contained link. A shared backend is the next step for a nationwide directory.</p></nav>
+      <p>Cards are stored on this device and shared by self-contained link. A shared backend is the next step for a nationwide directory.</p></nav>
   </div>
 </footer>
 
@@ -295,14 +305,18 @@
   <div class="modal-box">
     <h3 id="privacyTitle">Privacy &amp; Terms</h3>
     <p><strong>What is public:</strong> the business details you submit — name, contact number, address, links, services, offers and photos — appear on your card link and in the directory on this device.</p>
-    <p><strong>Testing-phase storage:</strong> records live in this browser (localStorage) and inside your share/QR link. There is no central server yet, so the directory on another phone will not automatically show your listing until the backend phase. Anyone with your link can see your public card details.</p>
+    <p><strong>Where data lives:</strong> records live in this browser (localStorage) and inside your share/QR link. There is no central server yet, so the directory on another phone will not automatically show your listing until the backend phase. Anyone with your link can see your public card details.</p>
     <p><strong>Payment QR warning:</strong> payment QR images you upload are public. Only upload your business payment QR.</p>
     <p><strong>Your responsibility:</strong> only register a business you own or represent, with correct details. Never upload passwords, citizenship or bank documents.</p>
     <p><strong>Moderation:</strong> on this device, the local admin can approve, reject, feature, verify or remove listings. Central approval arrives with the shared backend.</p>
     <button class="btn btn-solid btn-small" type="button" id="privacyClose">I understand</button>
   </div>
 </div>
-<script src="assets/js/store.js?v=20261220e"></script>
-<script src="assets/js/app.js?v=20261220e"></script>
+<div class="modal" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="modal-box lightbox-box"><img id="lightboxImg" alt="Business photo enlarged">
+    <button class="btn btn-solid btn-small" type="button" id="lightboxClose">Close</button></div>
+</div>
+<script src="assets/js/store.js?v=20261220f"></script>
+<script src="assets/js/app.js?v=20261220f"></script>
 </body>
 </html>

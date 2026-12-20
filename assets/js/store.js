@@ -419,6 +419,55 @@
     else items.sort(function (a, b) { return (b.featured - a.featured) || (b.verified - a.verified) || a.name.localeCompare(b.name); });
     return items;
   }
+  function isValidEmail(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value || '').trim());
+  }
+  function isValidUrlInput(value) {
+    var v = String(value || '').trim();
+    if (!v || /\s/.test(v)) return false;
+    return !!normalizeUrl(v) && /\./.test(v.replace(/^https?:\/\//i, '').split('/')[0]);
+  }
+  function searchSuggestions(records) {
+    var seen = {}, out = [];
+    (records || []).forEach(function (b) {
+      [b.name, b.category, b.city].concat(b.services || [],
+        (b.servicesDetailed || []).map(function (s) { return s.name; }))
+        .forEach(function (v) {
+          v = String(v || '').trim();
+          var k = v.toLowerCase();
+          if (v && !seen[k]) { seen[k] = 1; out.push(v); }
+        });
+    });
+    return out.sort().slice(0, 60);
+  }
+  /* Drafts store text fields only (never photos) to keep localStorage small. */
+  var DRAFT_FIELDS = ['name','owner','category','city','address','phone','whatsapp','tagline',
+    'description','hours','email','website','maps','facebook','instagram','tiktok','youtube',
+    'linkedin','services','servicesPriced','offer','areas','languages','established','enquiry',
+    'accent','fontStyle','logoPos','paymentLabel'];
+  function makeDraft(fields, template, step) {
+    var clean = {};
+    DRAFT_FIELDS.forEach(function (k) {
+      if (fields && fields[k] != null) clean[k] = String(fields[k]).slice(0, 2000);
+    });
+    return JSON.stringify({ v: 1, fields: clean,
+      template: TEMPLATES.some(function (t) { return t.id === template; }) ? template : 'midnight-gold',
+      step: Math.min(5, Math.max(1, Number(step) || 1)), savedAt: new Date().toISOString() });
+  }
+  function parseDraft(json) {
+    try {
+      var d = JSON.parse(json || '');
+      if (!d || d.v !== 1 || !d.fields || typeof d.fields !== 'object') return null;
+      var clean = {};
+      DRAFT_FIELDS.forEach(function (k) {
+        if (typeof d.fields[k] === 'string') clean[k] = d.fields[k].slice(0, 2000);
+      });
+      if (!Object.keys(clean).some(function (k) { return clean[k].trim(); })) return null;
+      return { fields: clean,
+        template: TEMPLATES.some(function (t) { return t.id === d.template; }) ? d.template : 'midnight-gold',
+        step: Math.min(5, Math.max(1, Number(d.step) || 1)) };
+    } catch (e) { return null; }
+  }
   function directoryRecords() {
     var approved = loadRecords().filter(function (r) { return r.status === 'approved'; });
     return (samplesHidden() ? [] : SAMPLES.slice()).concat(approved);
@@ -437,6 +486,8 @@
     directoryRecords: directoryRecords, filterDirectory: filterDirectory,
     FONT_STYLES: FONT_STYLES, LOGO_POSITIONS: LOGO_POSITIONS, parseServiceLines: parseServiceLines,
     formatServiceLines: formatServiceLines, isOpenNow: isOpenNow,
-    incrementView: incrementView, getViews: getViews, loadViews: loadViews
+    incrementView: incrementView, getViews: getViews, loadViews: loadViews,
+    isValidEmail: isValidEmail, isValidUrlInput: isValidUrlInput,
+    searchSuggestions: searchSuggestions, makeDraft: makeDraft, parseDraft: parseDraft
   };
 });

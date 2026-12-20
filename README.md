@@ -105,8 +105,9 @@ To truly serve thousands of businesses with one shared directory:
 ## Privacy & moderation
 
 - Only register a business you own or represent, with correct details.
-- Contact details submitted are shown publicly on the card and, after
-  approval, in the directory — the registration form asks for consent.
+- Contact details submitted are shown publicly on the card and instantly
+  in the directory on the registering device — the form asks for consent.
+  Drafts auto-save text fields only (no photos) in localStorage.
 - Never upload passwords or identity/bank documents. Payment QR images
   are public if uploaded; customers should confirm the payee name.
 - Admins can approve, reject, verify, feature or delete listings.

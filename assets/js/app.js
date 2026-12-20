@@ -1,5 +1,5 @@
 /* Card Sathi public app: landing, multi-step registration, directory, profile.
-   Testing phase: records in localStorage; QR/share link is self-contained
+   Records in localStorage; QR/share link is self-contained
    (#/c/ compact hash) and always opens the virtual visiting card. */
 (function () {
   'use strict';
@@ -38,8 +38,8 @@
     var services = (b.services || []).map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('');
     var cls = 'biz-card t-' + esc(b.template) + ' layout-' + esc(templateLayout(b.template)) +
       ' font-' + esc(b.fontStyle || 'serif');
-    var qr = '<div class="card-qr"><span class="qr-loading">QR</span><img alt="QR code opening this visiting card" src="' +
-      esc(qrUrl(link)) + '" onload="this.previousSibling.style.display=\'none\'" ' +
+    var qr = '<div class="card-qr"><span class="qr-loading">Loading QR…</span><img alt="QR code opening this visiting card" decoding="async" src="' +
+      esc(qrUrl(link, 180)) + '" onload="this.previousSibling.style.display=\'none\'" ' +
       'onerror="this.previousSibling.textContent=\'QR offline\'"></div>';
     var front = '<article class="' + cls + '" style="--accent:' + esc(b.accent) + '">' +
       '<span class="card-accent-bar"></span>' +
@@ -67,15 +67,23 @@
       (b.email ? esc(b.email) + '<br>' : '') +
       (b.hours ? '<b>Open</b> ' + esc(b.hours) + '<br>' : '') +
       esc([b.address, b.city].filter(Boolean).join(', ')) + '</div>' + qr + '</div></article>';
-    return '<div class="flip-wrap" data-flip tabindex="0" role="button" aria-label="Flip card to see the back">' +
-      '<div class="flip-inner"><div class="flip-face">' + front + '</div>' +
-      '<div class="flip-face flip-back">' + back + '</div></div></div>';
+    return '<div class="flip-wrap" data-flip tabindex="0" role="button" aria-pressed="false" aria-label="Flip card to see the back">' +
+      '<div class="flip-inner"><div class="flip-face flip-front">' + front + '</div>' +
+      '<div class="flip-face flip-back" aria-hidden="true">' + back + '</div></div></div>';
   }
   function bindFlip(scope) {
     (scope || document).querySelectorAll('[data-flip]').forEach(function (el) {
-      el.addEventListener('click', function () { el.classList.toggle('flipped'); });
+      function flip() {
+        var on = el.classList.toggle('flipped');
+        el.setAttribute('aria-pressed', String(on));
+        el.setAttribute('aria-label', on ? 'Flip card to see the front' : 'Flip card to see the back');
+        var f = el.querySelector('.flip-front'), bk = el.querySelector('.flip-back');
+        if (f) f.setAttribute('aria-hidden', String(on));
+        if (bk) bk.setAttribute('aria-hidden', String(!on));
+      }
+      el.addEventListener('click', flip);
       el.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.classList.toggle('flipped'); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
       });
     });
   }
@@ -85,7 +93,7 @@
     var shareWa = 'https://wa.me/?text=' + encodeURIComponent(b.name + ' — digital visiting card: ' + link);
     return '<div class="qr-panel no-print"><h3>Your QR visiting card</h3>' +
       '<p class="hint">Anyone who scans this QR opens your virtual visiting card directly. ' +
-      'Testing phase: the link is self-contained, so it works on any phone even before the shared backend launches.</p>' +
+      'The link is self-contained, so it works on any phone; a shared nationwide directory arrives with the backend.</p>' +
       '<img class="qr-big" alt="Large QR code for ' + esc(b.name) + '" src="' + esc(qrUrl(link, 480)) + '">' +
       '<div class="share-row"><input class="input" readonly value="' + esc(link) + '" aria-label="Your card link">' +
       '<button class="btn btn-solid btn-small" type="button" data-qr-act="copy">Copy link</button></div>' +
@@ -195,8 +203,8 @@
   }
   var previewTimer = null;
   function queuePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(updatePreview, 350); }
-  $('bizForm').addEventListener('input', queuePreview);
-  $('bizForm').addEventListener('change', queuePreview);
+  $('bizForm').addEventListener('input', function () { $('formAlert').innerHTML = ''; markDirty(); queuePreview(); });
+  $('bizForm').addEventListener('change', function () { markDirty(); queuePreview(); });
 
   /* Multi-step navigation + inline validation */
   function fieldError(input, msg) {
@@ -217,10 +225,9 @@
     if (input.required && !v) return fieldError(input, 'This field is required.');
     if ((input.id === 'f-phone' || input.id === 'f-whatsapp') && v && !S.isValidPhoneNP(v))
       return fieldError(input, 'Enter a valid Nepal number, e.g. 9841234567.');
-    if (input.id === 'f-email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))
+    if (input.id === 'f-email' && v && !S.isValidEmail(v))
       return fieldError(input, 'Enter a valid email address.');
-    if (input.getAttribute('inputmode') === 'url' && v &&
-        !/^(https?:\/\/)?[^\s]+\.[^\s]+$/.test(v))
+    if (input.getAttribute('inputmode') === 'url' && v && !S.isValidUrlInput(v))
       return fieldError(input, 'Enter a valid link, e.g. facebook.com/yourpage.');
     return fieldError(input, '');
   }
@@ -275,7 +282,7 @@
   $('stepBack').addEventListener('click', function () { goStep(state.step - 1); });
 
   /* Images: validate + downscale */
-  function handleImage(inputId, stateKey, maxPx, previewId) {
+  function handleImage(inputId, stateKey, maxPx, previewId, crop) {
     $(inputId).addEventListener('change', function (e) {
       var file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -286,12 +293,23 @@
       var img = new Image();
       var url = URL.createObjectURL(file);
       img.onload = function () {
-        var scale = Math.min(1, maxPx / Math.max(img.width, img.height));
         var canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        state[stateKey] = canvas.toDataURL('image/jpeg', 0.85);
+        var ctx = canvas.getContext('2d');
+        if (crop) { /* center-crop: square logo/owner, 16:9 cover; payment QR never cropped */
+          var ratio = crop === 'wide' ? 16 / 9 : 1;
+          var sw = img.width, sh = img.width / ratio;
+          if (sh > img.height) { sh = img.height; sw = img.height * ratio; }
+          canvas.width = Math.min(maxPx, Math.round(sw));
+          canvas.height = Math.round(canvas.width / ratio);
+          ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh,
+            0, 0, canvas.width, canvas.height);
+        } else {
+          var scale = Math.min(1, maxPx / Math.max(img.width, img.height));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        }
+        state[stateKey] = canvas.toDataURL('image/jpeg', 0.82);
         URL.revokeObjectURL(url);
         if (previewId) { var prev = $(previewId); prev.src = state[stateKey]; prev.style.display = 'block'; }
         toast('Photo added to your card.');
@@ -301,10 +319,10 @@
       img.src = url;
     });
   }
-  handleImage('f-photo', 'photo', 512, 'photoPreview');
-  handleImage('f-cover', 'cover', 1024, 'coverPreview');
-  handleImage('f-owner-photo', 'ownerPhoto', 512, null);
-  handleImage('f-payment-qr', 'paymentQr', 800, null);
+  handleImage('f-photo', 'photo', 512, 'photoPreview', 'square');
+  handleImage('f-cover', 'cover', 1024, 'coverPreview', 'wide');
+  handleImage('f-owner-photo', 'ownerPhoto', 512, 'ownerPreview', 'square');
+  handleImage('f-payment-qr', 'paymentQr', 800, 'paymentPreview', null);
 
   function showAlert(type, msg) {
     $('formAlert').innerHTML = '<div class="alert alert-' + type + '" role="alert">' + esc(msg) + '</div>';
@@ -357,6 +375,7 @@
     showAlert('ok', dup ? 'Card updated successfully.' : 'Card published successfully.');
     toast('🎉 Your digital business card is ready!');
     renderDirectory();
+    clearDraft();
     state.submitting = false;
     $('stepSubmit').disabled = false;
     $('stepSubmit').textContent = 'Publish my free card';
@@ -397,6 +416,8 @@
       q: $('dirSearch').value, category: $('dirCategory').value, city: $('dirCity').value,
       service: $('dirService').value, sort: $('dirSort').value, openOnly: $('dirOpenNow').checked
     });
+    $('dirSuggestions').innerHTML = S.searchSuggestions(all).map(function (v) {
+      return '<option value="' + esc(v) + '"></option>'; }).join('');
     $('dirCount').textContent = items.length + (items.length === 1 ? ' business' : ' businesses') + ' found';
     $('dirGrid').innerHTML = items.map(function (b) {
       var link = S.cardLink(b, location.href);
@@ -407,7 +428,8 @@
         '<div class="dir-meta"><div class="dir-badges">' +
         (b.sample ? '<span class="badge badge-sample">Sample</span>'
           : '<span class="badge badge-local">On this device</span><span class="badge badge-approved">Listed</span>') +
-        (S.isOpenNow(b.hours) === true ? '<span class="badge badge-approved">Open now</span>' : '') +
+        (S.isOpenNow(b.hours) === true ? '<span class="badge badge-approved">Open now</span>'
+          : S.isOpenNow(b.hours) === false ? '<span class="badge badge-local">Closed now</span>' : '') +
         (b.verified && !b.sample ? '<span class="badge badge-approved">✓ Verified</span>' : '') +
         (b.featured && !b.sample ? '<span class="badge badge-featured">Featured</span>' : '') +
         '<span class="badge badge-local">' + esc(b.category) + ' · ' + esc(b.city) + '</span></div>' +
@@ -462,7 +484,7 @@
       actionBtn(b.tiktok, '🎵', 'TikTok', true) +
       actionBtn(b.youtube, '▶️', 'YouTube', true) +
       actionBtn(b.linkedin, '💼', 'LinkedIn', true) +
-      '<button class="action-btn" type="button" id="saveContactBtn"><span class="ico" aria-hidden="true">👤</span>Save contact</button>' +
+      '<button class="action-btn" type="button" id="saveContactBtn"><span class="ico" aria-hidden="true">👤</span>Download contact (vCard)</button>' +
       '<button class="action-btn" type="button" id="shareBtn"><span class="ico" aria-hidden="true">↗️</span>Share card</button>' +
       '</div>' + qrPanelHtml(b, link);
     bindQrPanel($('profileActions'), b, link);
@@ -477,7 +499,9 @@
       esc(b.name) + '</h3><p>' + esc(b.description) + '</p></div>';
     if (gallery.length) sections += '<div class="profile-details"><h3 class="section-mini">Gallery</h3>' +
       '<div class="gallery-grid">' + gallery.map(function (src) {
-        return '<img src="' + esc(src) + '" alt="' + esc(b.name) + ' photo" loading="lazy">';
+        return '<button type="button" class="gallery-item" data-lightbox="' + esc(src) +
+          '" aria-label="Enlarge photo of ' + esc(b.name) + '"><img src="' + esc(src) +
+          '" alt="' + esc(b.name) + ' photo" loading="lazy"></button>';
       }).join('') + '</div></div>';
     if (b.servicesDetailed && b.servicesDetailed.length)
       sections += '<div class="profile-details"><h3 class="section-mini">Services &amp; prices</h3>' +
@@ -491,6 +515,8 @@
       ' payment QR for ' + esc(b.name) + '" loading="lazy">' +
       '<p class="hint">Scan with your ' + esc(b.paymentLabel) + ' app to pay ' + esc(b.name) +
       ' directly. Confirm the name before paying.</p></div>';
+    var copyVals = { 'Phone': S.formatPhoneNP(b.phone), 'Email': b.email,
+      'Address': [b.address, b.city].filter(Boolean).join(', ') };
     var rows = [
       ['Business', b.name + (b.verified && !b.sample ? ' ✓ Verified' : '') + (b.sample ? ' (Sample)' : '')],
       ['Contact person', b.owner], ['Category', b.category], ['Established', b.established],
@@ -505,7 +531,10 @@
     ].filter(function (r) { return r[1]; });
     $('profileDetails').innerHTML = sections +
       '<div class="profile-details"><h3 class="section-mini">Business details</h3><div class="detail-list">' +
-      rows.map(function (r) { return '<div class="detail-row"><span>' + esc(r[0]) + '</span><strong>' + esc(r[1]) + '</strong></div>'; }).join('') +
+      rows.map(function (r) { return '<div class="detail-row"><span>' + esc(r[0]) + '</span><strong>' + esc(r[1]) +
+        (copyVals[r[0]] ? ' <button class="copy-mini" type="button" data-copy="' + esc(copyVals[r[0]]) +
+          '" aria-label="Copy ' + esc(r[0].toLowerCase()) + '">Copy</button>' : '') +
+        '</strong></div>'; }).join('') +
       '</div><div class="share-row no-print">' +
       (enquireWa ? '<a class="btn btn-solid btn-small" target="_blank" rel="noopener" href="' + esc(enquireWa) + '">Enquire on WhatsApp</a>' : '') +
       '<a class="btn btn-small" href="mailto:?subject=' + encodeURIComponent('Report business: ' + b.name) +
@@ -706,6 +735,122 @@
   $('privacyModal').addEventListener('click', function (e) { if (e.target === this) closePrivacy(); });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && $('privacyModal').classList.contains('open')) closePrivacy();
+  });
+
+
+  /* ---------- Round 2: draft, accent presets, counters, lightbox ---------- */
+  var DRAFT_KEY = 'cardsathi_draft_v1';
+  var FIELD_IDS = { name:'f-name', owner:'f-owner', category:'f-category', city:'f-city',
+    address:'f-address', phone:'f-phone', whatsapp:'f-whatsapp', tagline:'f-tagline',
+    description:'f-description', hours:'f-hours', email:'f-email', website:'f-website',
+    maps:'f-maps', facebook:'f-facebook', instagram:'f-instagram', tiktok:'f-tiktok',
+    youtube:'f-youtube', linkedin:'f-linkedin', services:'f-services',
+    servicesPriced:'f-services-priced', offer:'f-offer', areas:'f-areas',
+    languages:'f-languages', established:'f-established', enquiry:'f-enquiry',
+    accent:'f-accent', fontStyle:'f-font', logoPos:'f-logo-pos', paymentLabel:'f-payment-label' };
+  var dirty = false, draftTimer = null, draftRestored = false;
+  function collectDraftFields() {
+    var out = {};
+    Object.keys(FIELD_IDS).forEach(function (k) { out[k] = $(FIELD_IDS[k]).value; });
+    return out;
+  }
+  function saveDraft() {
+    try { localStorage.setItem(DRAFT_KEY, S.makeDraft(collectDraftFields(), state.template, state.step)); }
+    catch (e) { /* storage full/unavailable: draft is best-effort */ }
+  }
+  function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} dirty = false; }
+  function markDirty() {
+    dirty = true;
+    clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 600);
+  }
+  window.addEventListener('beforeunload', function (e) {
+    if (dirty) { saveDraft(); e.preventDefault(); e.returnValue = ''; }
+  });
+  function applyDraft(d) {
+    Object.keys(d.fields).forEach(function (k) {
+      if (FIELD_IDS[k]) $(FIELD_IDS[k]).value = d.fields[k];
+    });
+    $('f-accent-hex').value = $('f-accent').value;
+    selectTemplate(d.template);
+    goStep(d.step);
+    dirty = false; draftRestored = true;
+    toast('Draft restored — continue where you left off.');
+  }
+  (function offerDraft() {
+    var raw = null;
+    try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) {}
+    var d = S.parseDraft(raw);
+    if (!d) return;
+    $('draftBanner').classList.remove('hidden');
+    $('draftContinue').addEventListener('click', function () {
+      $('draftBanner').classList.add('hidden'); applyDraft(d);
+    });
+    $('draftFresh').addEventListener('click', function () {
+      $('draftBanner').classList.add('hidden'); clearDraft(); toast('Draft discarded.');
+    });
+  })();
+  $('resetForm').addEventListener('click', function () {
+    if (!window.confirm('Reset the form and delete your saved draft on this device?')) return;
+    $('bizForm').reset();
+    state.photo = state.cover = state.ownerPhoto = state.paymentQr = '';
+    ['photoPreview','coverPreview','ownerPreview','paymentPreview'].forEach(function (id) {
+      var el = $(id); if (el) { el.removeAttribute('src'); el.style.display = 'none'; }
+    });
+    $('f-accent').value = '#e8a33d'; $('f-accent-hex').value = '#e8a33d';
+    $('successBox').innerHTML = ''; $('formAlert').innerHTML = '';
+    clearDraft(); selectTemplate('midnight-gold'); goStep(1);
+    toast('Form reset.');
+  });
+  /* Accent presets + hex sync (easier than the native colour well alone) */
+  var ACCENTS = ['#e8a33d','#0e4d3c','#b91c1c','#1d4ed8','#7c3aed','#db2777','#0f766e','#111827'];
+  $('accentSwatches').innerHTML = ACCENTS.map(function (c) {
+    return '<button type="button" class="accent-swatch" data-accent="' + c +
+      '" style="background:' + c + '" aria-label="Use accent colour ' + c + '"></button>';
+  }).join('');
+  function setAccent(c) {
+    if (!/^#[0-9a-f]{6}$/i.test(c)) return;
+    $('f-accent').value = c; $('f-accent-hex').value = c; markDirty(); updatePreview();
+  }
+  $('accentSwatches').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-accent]'); if (b) setAccent(b.dataset.accent);
+  });
+  $('f-accent').addEventListener('input', function () { $('f-accent-hex').value = this.value; });
+  $('f-accent-hex').addEventListener('change', function () {
+    if (/^#[0-9a-f]{6}$/i.test(this.value.trim())) setAccent(this.value.trim());
+    else { this.value = $('f-accent').value; toast('Use a hex colour like #e8a33d.'); }
+  });
+  /* Character counters on limited fields */
+  document.querySelectorAll('#bizForm [maxlength]').forEach(function (input) {
+    var max = Number(input.getAttribute('maxlength'));
+    if (!max || max > 200) return;
+    var counter = document.createElement('span');
+    counter.className = 'char-count'; counter.setAttribute('aria-hidden', 'true');
+    input.closest('.field').appendChild(counter);
+    function update() { counter.textContent = input.value.length + ' / ' + max; }
+    input.addEventListener('input', update); update();
+  });
+  /* Gallery lightbox + profile copy buttons (event delegation, survives re-render) */
+  var lightboxReturn = null;
+  function closeLightbox() {
+    $('lightbox').classList.remove('open');
+    if (lightboxReturn) lightboxReturn.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-lightbox]');
+    if (g) {
+      lightboxReturn = g;
+      $('lightboxImg').src = g.dataset.lightbox;
+      $('lightbox').classList.add('open');
+      $('lightboxClose').focus();
+      return;
+    }
+    var c = e.target.closest('[data-copy]');
+    if (c) copyText(c.dataset.copy, c);
+  });
+  $('lightboxClose').addEventListener('click', closeLightbox);
+  $('lightbox').addEventListener('click', function (e) { if (e.target === this) closeLightbox(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('lightbox').classList.contains('open')) closeLightbox();
   });
 
   goStep(1);
