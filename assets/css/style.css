@@ -375,3 +375,14 @@ th{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mu
   .print-area .biz-card{box-shadow:none;border:1px solid #ccc;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .flip-inner{transform:none!important}.flip-back{display:none}
 }
+
+/* QA fixes 2026-12-20 */
+.detail-list{display:grid;gap:8px}
+.detail-row{display:grid;grid-template-columns:170px 1fr;gap:8px 18px;font-size:.96rem}
+.detail-row span{font-weight:700;color:var(--muted)}
+.detail-row strong{font-weight:600;overflow-wrap:anywhere}
+.biz-card{padding:5.5%;gap:10px}
+.card-name{font-size:clamp(1.25rem,3.6vw,1.9rem)}
+.card-bottom{font-size:clamp(.68rem,1.8vw,.84rem)}
+.card-contact{line-height:1.45}
+@media(max-width:560px){.detail-row{grid-template-columns:1fr;gap:2px}}

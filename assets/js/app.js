@@ -38,7 +38,7 @@
     var services = (b.services || []).map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('');
     var cls = 'biz-card t-' + esc(b.template) + ' layout-' + esc(templateLayout(b.template)) +
       ' font-' + esc(b.fontStyle || 'serif');
-    var qr = '<div class="card-qr"><span class="qr-loading">QR</span><img alt="QR code opening this visiting card" loading="lazy" src="' +
+    var qr = '<div class="card-qr"><span class="qr-loading">QR</span><img alt="QR code opening this visiting card" src="' +
       esc(qrUrl(link)) + '" onload="this.previousSibling.style.display=\'none\'" ' +
       'onerror="this.previousSibling.textContent=\'QR offline\'"></div>';
     var front = '<article class="' + cls + '" style="--accent:' + esc(b.accent) + '">' +
@@ -253,8 +253,8 @@
       ['Services', (b.services || []).join(', ')],
       ['Design', (S.TEMPLATES.find(function (t) { return t.id === b.template; }) || {}).name]]
       .filter(function (r) { return r[1]; });
-    $('reviewBox').innerHTML = '<h3 style="margin-bottom:12px">Review your public details</h3><dl>' +
-      rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
+    $('reviewBox').innerHTML = '<h3 style="margin-bottom:12px">Review your public details</h3><div class="detail-list">' +
+      rows.map(function (r) { return '<div class="detail-row"><span>' + esc(r[0]) + '</span><strong>' + esc(r[1]) + '</strong></div>'; }).join('') + '</div>';
   }
   function goStep(step) {
     state.step = Math.min(5, Math.max(1, step));
@@ -269,7 +269,7 @@
     updatePreview();
   }
   $('stepNext').addEventListener('click', function () {
-    if (validateStep(state.step)) goStep(state.step + 1);
+    if (validateStep(state.step)) { $('formAlert').innerHTML = ''; goStep(state.step + 1); }
     else showAlert('error', 'Please fix the highlighted fields to continue.');
   });
   $('stepBack').addEventListener('click', function () { goStep(state.step - 1); });
@@ -330,6 +330,9 @@
     var records = S.loadRecords();
     var dup = S.findDuplicate(records, b);
     if (dup) {
+      Object.keys(dup).forEach(function (k) {
+        if ((b[k] === '' || b[k] == null || (Array.isArray(b[k]) && !b[k].length)) && dup[k]) b[k] = dup[k];
+      });
       b.id = dup.id; b.createdAt = dup.createdAt; b.updatedAt = new Date().toISOString();
       b.verified = dup.verified; b.featured = dup.featured;
       records = records.map(function (r) { return r.id === dup.id ? b : r; });
@@ -501,9 +504,9 @@
       ['Last updated', String(b.updatedAt || '').slice(0, 10)]
     ].filter(function (r) { return r[1]; });
     $('profileDetails').innerHTML = sections +
-      '<div class="profile-details"><h3 class="section-mini">Business details</h3><dl>' +
-      rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') +
-      '</dl><div class="share-row no-print">' +
+      '<div class="profile-details"><h3 class="section-mini">Business details</h3><div class="detail-list">' +
+      rows.map(function (r) { return '<div class="detail-row"><span>' + esc(r[0]) + '</span><strong>' + esc(r[1]) + '</strong></div>'; }).join('') +
+      '</div><div class="share-row no-print">' +
       (enquireWa ? '<a class="btn btn-solid btn-small" target="_blank" rel="noopener" href="' + esc(enquireWa) + '">Enquire on WhatsApp</a>' : '') +
       '<a class="btn btn-small" href="mailto:?subject=' + encodeURIComponent('Report business: ' + b.name) +
       '&body=' + encodeURIComponent('I want to report this Card Sathi listing: ' + b.name + ' (' + link + ')') +
