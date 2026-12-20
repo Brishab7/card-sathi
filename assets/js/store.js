@@ -11,7 +11,7 @@
 
   var STORAGE_KEY = 'cardsathi_records_v1';
   var SAMPLES_HIDDEN_KEY = 'cardsathi_samples_hidden_v1';
-  var CATEGORIES = ['Cafe & Restaurant', 'Hotel & Travel', 'Shop & Retail', 'Health & Pharmacy',
+  var CATEGORIES = ['Cafe', 'Restaurant', 'Cafe & Restaurant', 'Hotel & Travel', 'Shop & Retail', 'Health & Pharmacy',
     'Beauty & Salon', 'Education', 'IT & Services', 'Construction', 'Transport', 'Other'];
   var TEMPLATES = [
     { id: 'midnight-gold', name: 'Midnight Gold' },
@@ -212,7 +212,9 @@
     Object.keys(COMPACT_KEYS).forEach(function (key) {
       var value = slim[key];
       if (key === 'photo' && !includePhoto) return;
-      if (value === '' || value == null) return;
+      if (value === '' || value == null || value === false) return;
+      if (key === 'paymentLabel' && value === 'eSewa') return;
+      if (key === 'enquiry' && value === 'whatsapp') return;
       if (Array.isArray(value) && !value.length) return;
       out[COMPACT_KEYS[key]] = value;
     });
@@ -305,8 +307,8 @@
 
   var SAMPLES = [
     sanitizeRecord({
-      id: 'sample-revival-cafe', sample: true, status: 'approved', featured: true,
-      name: 'Revival Cafe', owner: 'Sample Owner', category: 'Cafe & Restaurant',
+      id: 'sample-lakeside-cafe', sample: true, status: 'approved', featured: true,
+      name: 'Lakeside Sample Cafe', owner: 'Sample Owner', category: 'Cafe',
       tagline: 'Serving coffee since 2026', city: 'Pokhara',
       description: 'Sample card. A cozy cafe for coffee, pastry and dessert by the lake.',
       phone: '9840000001', whatsapp: '9840000001', email: 'hello@example.com',

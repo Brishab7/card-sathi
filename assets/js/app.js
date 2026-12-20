@@ -5,7 +5,7 @@
   var esc = S.escapeHtml;
   var $ = function (id) { return document.getElementById(id); };
 
-  var state = { template: 'midnight-gold', photo: '', cover: '', ownerPhoto: '', paymentQr: '', current: null };
+  var state = { template: 'midnight-gold', photo: '', cover: '', ownerPhoto: '', paymentQr: '', current: null, formId: S.uid() };
 
   function initials(name) {
     return String(name || 'C').trim().split(/\s+/).slice(0, 2)
@@ -41,8 +41,8 @@
           (b.email ? esc(b.email) + '<br>' : '') +
           esc([b.address, b.city].filter(Boolean).join(', ')) +
         '</div>' +
-        '<div class="card-qr"><img alt="QR code for this card" loading="lazy" src="' +
-          esc(qrUrl(link)) + '" onerror="this.parentNode.style.display=\'none\'"></div>' +
+        '<div class="card-qr"><span class="qr-loading">QR</span><img alt="QR code for this card" src="' +
+          esc(qrUrl(link)) + '" onload="this.previousSibling.style.display=\'none\'" onerror="this.previousSibling.textContent=\'QR offline\'"></div>' +
         '</div></article>';
     if (!opts.flip) return front;
     var back =
@@ -50,13 +50,16 @@
         '<span class="card-accent-bar"></span>' +
         '<div><span class="card-cat">About us</span>' +
         '<div class="card-name" style="font-size:1.4rem;margin-top:6px">' + esc(b.name || 'Your Business') + '</div>' +
-        (b.description ? '<p class="card-back-desc">' + esc(b.description) + '</p>' : '') +
+        (b.tagline ? '<div class="card-tagline">' + esc(b.tagline) + '</div>' : '') +
+        (b.description ? '<p class="card-back-desc">' + esc(b.description) + '</p>' : '<p class="card-back-desc">Scan the QR code to open our digital visiting card.</p>') +
         (services ? '<div class="card-back-services">' + services + '</div>' : '') + '</div>' +
         '<div class="card-bottom"><div class="card-contact">' +
+          (b.phone ? '<b>Call</b> ' + esc(S.formatPhoneNP(b.phone)) + '<br>' : '') +
+          (b.email ? esc(b.email) + '<br>' : '') +
           (b.hours ? '<b>Open</b> ' + esc(b.hours) + '<br>' : '') +
           esc([b.address, b.city].filter(Boolean).join(', ')) +
-        '</div><div class="card-qr"><img alt="QR code for this card" loading="lazy" src="' +
-          esc(qrUrl(link)) + '" onerror="this.parentNode.style.display=\'none\'"></div></div>' +
+        '</div><div class="card-qr"><span class="qr-loading">QR</span><img alt="QR code for this card" src="' +
+          esc(qrUrl(link)) + '" onload="this.previousSibling.style.display=\'none\'" onerror="this.previousSibling.textContent=\'QR offline\'"></div></div>' +
       '</article>';
     return '<div class="flip-wrap" data-flip tabindex="0" role="button" aria-label="Flip card">' +
       '<div class="flip-inner"><div class="flip-face">' + front + '</div>' +
@@ -111,6 +114,7 @@
   function readForm() {
     var v = function (id) { return $(id).value; };
     return S.sanitizeRecord({
+      id: state.formId,
       name: v('f-name'), owner: v('f-owner'), category: v('f-category'),
       city: v('f-city'), tagline: v('f-tagline'), description: v('f-description'),
       phone: v('f-phone'), whatsapp: v('f-whatsapp') || v('f-phone'),
@@ -125,7 +129,7 @@
       tiktok: v('f-tiktok'), youtube: v('f-youtube'), linkedin: v('f-linkedin'),
       enquiry: v('f-enquiry'),
       template: state.template, accent: v('f-accent'),
-      status: 'pending'
+      status: 'approved'
     });
   }
 
@@ -137,8 +141,10 @@
     $('livePreview').innerHTML = cardHtml(b, { flip: true });
     bindFlip($('livePreview'));
   }
-  $('bizForm').addEventListener('input', updatePreview);
-  $('bizForm').addEventListener('change', updatePreview);
+  var previewTimer = null;
+  function queuePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(updatePreview, 450); }
+  $('bizForm').addEventListener('input', queuePreview);
+  $('bizForm').addEventListener('change', queuePreview);
 
   /* Images: validate + downscale (logo/owner 512px, cover 1024px, payment QR 800px) */
   function handleImage(inputId, stateKey, maxPx, previewId) {
@@ -201,7 +207,7 @@
     var dup = S.findDuplicate(records, b);
     if (dup && !window.confirm('A business with the same name or phone already exists ("' +
         dup.name + '"). Register anyway?')) return;
-    b.id = S.uid();
+    b.id = state.formId; /* same ID in preview QR, share link and saved record */
     b.createdAt = b.updatedAt = new Date().toISOString();
     records.push(b);
     try { localStorage.setItem('cardsathi_last_submit', String(Date.now())); } catch (err) {}
@@ -213,12 +219,12 @@
       ? '<div class="alert alert-warn">Your share link is long because of the photo. It still works, but a smaller logo makes sharing easier.</div>' : '';
     $('successBox').innerHTML =
       '<div class="alert alert-ok"><strong>🎉 Your card is ready, ' + esc(b.owner) + '!</strong><br>' +
-      'Share link works now. Directory listing will appear after admin approval.</div>' + longWarn +
+      'Your QR code and share link are ready. Your card is now listed in the directory on this device.</div>' + longWarn +
       '<div class="share-row"><input class="input" readonly value="' + esc(link) + '" aria-label="Your card link">' +
       '<button class="btn btn-solid btn-small" type="button" id="copyLinkBtn">Copy link</button>' +
       '<button class="btn btn-saffron btn-small" type="button" id="successQrBtn">⬇ Download QR Card</button>' +
       '<a class="btn btn-small" href="' + esc(link) + '">Open my card</a></div>' +
-      '<p class="hint" style="margin-top:10px">Print the QR Card for your counter — scanning it opens your visiting card directly.</p>';
+      '<div style="text-align:center;margin-top:14px"><img alt="QR code for your visiting card" width="220" height="220" style="background:#fff;padding:10px;border-radius:16px" src="' + esc(qrUrl(link)) + '"><p class="hint" style="margin-top:10px">Scan this QR code — it opens your virtual visiting card directly. Print the QR Card for your counter.</p></div>';
     $('copyLinkBtn').addEventListener('click', function () { copyText(link, this); });
     $('successQrBtn').addEventListener('click', function () { downloadQrCard(b, link); });
     showAlert('ok', 'Card created successfully. Your share link is ready below the preview.');
@@ -406,11 +412,12 @@
       img.src = src;
     });
   }
+  function toast(msg) { var t=document.createElement('div'); t.textContent=msg; t.setAttribute('role','status'); t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#10151f;color:#fff;padding:12px 18px;border-radius:999px;z-index:9999;box-shadow:0 10px 30px rgba(0,0,0,.3);font:600 14px sans-serif'; document.body.appendChild(t); setTimeout(function(){t.remove();},3200); }
   function saveCanvas(canvas, filename) {
     canvas.toBlob(function (blob) {
       if (!blob) return;
       var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+      a.href = URL.createObjectURL(blob); a.download = filename; a.click(); toast('Downloaded: ' + filename);
       URL.revokeObjectURL(a.href);
     }, 'image/png');
   }
@@ -524,6 +531,13 @@
     if (m) {
       var b = S.decodeCard(decodeURIComponent(m[1]));
       if (b && b.name) return showProfile(b);
+      $('homeView').classList.add('hidden');
+      $('profileView').classList.remove('hidden');
+      $('profileCard').innerHTML = '<div class="alert alert-error" role="alert"><strong>This card link is damaged or incomplete.</strong><br>Please scan the QR code again, or ask the business to share a fresh Card Sathi link.</div>';
+      $('profileActions').innerHTML = '<p style="text-align:center"><a class="btn btn-solid" href="#/">Go to Card Sathi home</a></p>';
+      $('profileDetails').innerHTML = '';
+      document.title = 'Card not found — Card Sathi';
+      return;
     }
     var m2 = hash.match(/^#\/card\/(.+)$/);
     if (m2) {
