@@ -15,7 +15,7 @@ clinic, salon, real estate, travel, education, professional services),
 product catalogue with NPR prices, digital menu builder with veg/spicy/
 popular badges and menu-only QR mode (`#/m/...`), catalogue-only mode
 (`#/p/...`), structured weekly hours with Nepal-time Open Now, demo
-enquiry inbox (browser-local, not transmitted), QR Studio (colours, logo,
+enquiry inbox (browser-local, not transmitted), QR Studio (colours,
 poster/table/counter/visiting-card downloads), advanced card editor with
 undo/redo, demo-labelled reviews, offers with expiry, profile completeness
 score, Business Identity Kit downloads, referral demo, owner dashboard and
@@ -45,7 +45,13 @@ static host.
   in the URL hash (`#/c/...`), so scanning the QR opens that business's
   visiting card directly, no backend needed. Images and the payment QR are
   excluded from the QR payload to keep it scannable (a tiny logo may be
-  included). **Download QR Card** saves a polished printable PNG visiting
+  included). Payload v2 (tuple items + compressed schedule + LZSS, `z2.`
+  prefix) cut the rich sample-cafe link from 2,822 to 916 characters; if a
+  link would still exceed ~1,000 characters, item descriptions/terms are
+  dropped from the QR payload only (name/price/category/veg/spicy/popular
+  stay, local record untouched). Old share links keep decoding; publish
+  this version before printing QRs it generates. QR images use error
+  correction level L with no logo overlaid on the code itself. **Download QR Card** saves a polished printable PNG visiting
   card/poster (name, category, phone, "Scan to view our digital visiting
   card", Card Sathi branding); plain QR PNG and SVG downloads are also available.
 - **Card profile** — call / WhatsApp enquiry (prefilled) / email /

@@ -225,32 +225,11 @@
   function openNow(b) {
     b = ensure(b);
     if (b.schedule && b.schedule.tempClosed) return { open: false, label: 'Temporarily closed' + (b.schedule.holidayNote ? ' · ' + b.schedule.holidayNote : '') };
-    if (b.schedule && S.isOpenNowSchedule) {
-      try {
-        var r = S.isOpenNowSchedule(b.schedule, new Date());
-        if (typeof r === 'boolean') return { open: r, label: r ? 'Open now' : 'Closed now' };
-        if (r && typeof r === 'object' && (r.open != null || r.isOpen != null)) {
-          var o = !!(r.open != null ? r.open : r.isOpen);
-          return { open: o, label: r.label || r.message || (o ? 'Open now' : 'Closed now') };
-        }
-      } catch (e) {}
-    }
-    if (b.schedule) {
-      var n = nepalNow(), day = b.schedule[n.day];
-      if (!day || day.closed) return { open: false, label: 'Closed today' };
-      for (var i = 0; i < day.periods.length; i++) {
-        var o2 = toMins(day.periods[i][0]), c2 = toMins(day.periods[i][1]);
-        if (o2 == null || c2 == null) continue;
-        var inside = c2 <= o2 ? (n.mins >= o2 || n.mins < c2) : (n.mins >= o2 && n.mins < c2);
-        if (inside) return { open: true, label: 'Open now · closes ' + fmtTime(day.periods[i][1]) };
-      }
-      return { open: false, label: 'Closed now' };
-    }
-    if (b.hours && S.isOpenNow) {
-      var v = S.isOpenNow(b.hours);
-      if (v === true) return { open: true, label: 'Open now' };
-      if (v === false) return { open: false, label: 'Closed now' };
-    }
+    /* Single source of truth in store.js, shared with directory/profile:
+       structured schedule first, hours text fallback, Asia/Kathmandu. */
+    var v = S.isOpenNowFor ? S.isOpenNowFor(b, new Date()) : null;
+    if (v === true) return { open: true, label: 'Open now' };
+    if (v === false) return { open: false, label: 'Closed now' };
     return { open: null, label: 'Hours not set' };
   }
   function offerState(o) {
@@ -535,7 +514,7 @@
     var mode = b.editor.displayMode === 'compact' ? 'compact' : 'full';
     return '<div class="pf-grid pf-grid-2"><div class="pf-card"><h3>My Card</h3>' +
       '<p class="pf-muted">Your QR opens this virtual visiting card directly — never a contact form. Saving a contact stays an optional button on the card.</p>' +
-      '<img class="pf-qr-img" alt="QR code for ' + esc(b.name) + '" src="' + esc(qrImageUrl(link, 320, D.qr.fg, D.qr.bg)) + '">' +
+      '<img class="pf-qr-img" alt="QR code for ' + esc(b.name) + '" src="' + esc(qrImageUrl(link, 480, D.qr.fg, D.qr.bg)) + '">' +
       '<p class="pf-linkbox">' + esc(link) + '</p>' +
       (warn ? '<div class="pf-note pf-note-warn">⚠️ ' + esc(warn) + '</div>' : '') +
       '<div class="pf-btn-row"><button class="btn btn-solid btn-small" type="button" data-act="copy" data-copy="' + esc(link) + '">Copy profile link</button>' +
@@ -833,7 +812,8 @@
 
   /* ----- canvas helpers ----- */
   function qrImageUrl(link, size, fg, bg, format) {
-    return 'https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size + '&margin=12' +
+    /* ecc=L: fewest modules, easiest scan; no logo overlays these QRs. */
+    return 'https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size + '&margin=12&ecc=L' +
       '&color=' + hex(fg, '#0a382c').slice(1) + '&bgcolor=' + hex(bg, '#ffffff').slice(1) +
       (format ? '&format=' + format : '') + '&data=' + encodeURIComponent(link);
   }
@@ -917,12 +897,6 @@
       if (qr) ctx.drawImage(qr, qrX, qrY, qrSize, qrSize);
       else { ctx.fillStyle = '#b3261e'; ctx.font = '700 ' + scale * 0.03 + 'px system-ui,sans-serif';
         ctx.fillText('QR needs internet to generate', qrX + qrSize / 2, qrY + qrSize / 2); }
-      if (opts.logoOnQr && logo && qr) {
-        var ls = qrSize * 0.20;
-        ctx.fillStyle = '#ffffff'; rr(ctx, qrX + (qrSize - ls) / 2 - 6, qrY + (qrSize - ls) / 2 - 6, ls + 12, ls + 12, 14); ctx.fill();
-        ctx.save(); rr(ctx, qrX + (qrSize - ls) / 2, qrY + (qrSize - ls) / 2, ls, ls, 10); ctx.clip();
-        ctx.drawImage(logo, qrX + (qrSize - ls) / 2, qrY + (qrSize - ls) / 2, ls, ls); ctx.restore();
-      }
       ctx.fillStyle = ink; ctx.font = '800 ' + scale * 0.034 + 'px system-ui,sans-serif';
       drawCentered(ctx, opts.instruction || 'Scan to view our digital card',
         landscape ? qrX + qrSize / 2 : w / 2, qrY + qrSize + scale * 0.065, landscape ? w * 0.34 : w * 0.86, scale * 0.042, 2);
@@ -969,14 +943,13 @@
       '<button class="btn btn-small" type="button" data-act="qr-preview">Preview poster</button></div>' +
       '<div id="pfQrCanvasPreview"></div></div>' +
       '<div class="pf-card"><h3>Preview</h3><div class="pf-qr-preview" id="pfQrPreview"></div>' +
-      '<p class="pf-muted">Logo overlay is centred and kept small; always test-scan the printed QR with a phone camera before bulk printing. Dark QR on light background scans best.</p></div></div>';
+      '<p class="pf-muted">No logo is overlaid on the QR itself (that weakens scanning); your logo still prints above the QR on posters. Always test-scan the printed QR with a phone camera before bulk printing. Dark QR on light background scans best.</p></div></div>';
   }
   function updateQrPreview() {
     var host = $('pfQrPreview'); if (!host) return;
     var b = D.biz, link = qrDestLink();
     host.innerHTML = '<div class="pf-qr-frame" style="background:' + esc(hex(D.qr.bg, '#ffffff')) + '">' +
-      '<img alt="QR code preview for ' + esc(b.name) + '" src="' + esc(qrImageUrl(link, 420, D.qr.fg, D.qr.bg)) + '">' +
-      (safeImg(b.photo) ? '<img class="pf-qr-logo" src="' + esc(safeImg(b.photo)) + '" alt="">' : '') + '</div>' +
+      '<img alt="QR code preview for ' + esc(b.name) + '" src="' + esc(qrImageUrl(link, 560, D.qr.fg, D.qr.bg)) + '"></div>' +
       '<p class="pf-qr-instruction">' + esc(D.qr.text) + '</p><p class="pf-muted">' + esc(b.name) + '</p>';
     var linkEl = $('pfQrLink'); if (linkEl) linkEl.textContent = link;
     var copyBtn = $('pfQrCopy'); if (copyBtn) copyBtn.dataset.copy = link;
@@ -1003,7 +976,7 @@
       ';font-size:' + fontPx + 'px;border:' + border + '"><h3>Back of card</h3>' +
       '<p>' + arr(b.services).map(function (s) { return badge(s); }).join(' ') + '</p>' +
       '<p class="pf-muted">' + esc(b.hours || '') + '</p>' +
-      '<img class="pf-qr-img pf-qr-small" alt="QR code" src="' + esc(qrImageUrl(cardLink(b), 240, '#0a382c', '#ffffff')) + '">' +
+      '<img class="pf-qr-img pf-qr-small" alt="QR code" src="' + esc(qrImageUrl(cardLink(b), 360, '#0a382c', '#ffffff')) + '">' +
       '<p class="pf-muted">On your public profile, customers tap the real card to flip it front ↔ back.</p></div>';
   }
   function tabEditor() {
@@ -1212,7 +1185,7 @@
       var kinds = { poster: [1240, 1754, 'a4-poster'], table: [900, 1200, 'table-display'],
         counter: [1000, 1400, 'counter-stand'], visiting: [1050, 600, 'visiting-card'] };
       var k = kinds[btn.dataset.kind] || kinds.poster;
-      var opts = { link: qrDestLink(), fg: D.qr.fg, bgQr: D.qr.bg, instruction: D.qr.text, logoOnQr: true };
+      var opts = { link: qrDestLink(), fg: D.qr.fg, bgQr: D.qr.bg, instruction: D.qr.text };
       if (act === 'qr-preview') {
         toast('Preparing preview…');
         drawBranded(b, 1240, 1754, opts).then(function (c) {

@@ -193,3 +193,14 @@
   #dashboard,.pf-dir-strips,.pf-toast,.pf-modal{display:none!important}
   .pf-public-section{box-shadow:none;break-inside:avoid}
 }
+
+/* Visual-QA fixes 2026-12-21: dashboard tabs wrap (13 tabs, none hidden
+   off-screen) and QR previews render larger for easier scanning. */
+.pf-tabs{flex-wrap:wrap;overflow-x:visible}
+.pf-tab{flex:1 1 auto;padding:10px 14px}
+.pf-qr-img{width:min(300px,78vw)}
+.pf-qr-small{width:180px}
+.pf-qr-frame>img:first-child{width:min(340px,78vw)}
+@media (max-width:640px){
+  .pf-tab{flex:1 1 29%;padding:9px 6px;font-size:.8rem;white-space:normal;text-align:center}
+}

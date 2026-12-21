@@ -11,10 +11,33 @@
 
   var STORAGE_KEY = 'cardsathi_records_v1';
   var SAMPLES_HIDDEN_KEY = 'cardsathi_samples_hidden_v1';
+  /* CATEGORIES keeps every legacy value so existing saved cards and old
+     share links always sanitize/filter correctly. New registrations only
+     offer the de-duplicated REGISTRATION_CATEGORIES subset; directory
+     filtering treats each alias group as equivalent, so a legacy "Cafe"
+     card still appears under "Cafe & Restaurant". */
   var CATEGORIES = ['Cafe', 'Restaurant', 'Cafe & Restaurant', 'Hotel & Travel', 'Shop & Retail', 'Health & Pharmacy',
     'Beauty & Salon', 'Education', 'IT & Services', 'Construction', 'Transport', 'Other',
     'Hotel & Resort', 'Retail Shop', 'Photography Studio', 'Clinic & Healthcare', 'Real Estate',
     'Travel & Tourism', 'Education & Training', 'Professional Services'];
+  var REGISTRATION_CATEGORIES = ['Cafe & Restaurant', 'Hotel & Resort', 'Retail Shop',
+    'Beauty & Salon', 'Clinic & Healthcare', 'Photography Studio', 'Real Estate',
+    'Travel & Tourism', 'Education & Training', 'IT & Services', 'Professional Services',
+    'Construction', 'Transport', 'Other'];
+  var CATEGORY_ALIAS_GROUPS = [
+    ['Cafe', 'Restaurant', 'Cafe & Restaurant'],
+    ['Hotel & Travel', 'Hotel & Resort'],
+    ['Shop & Retail', 'Retail Shop'],
+    ['Health & Pharmacy', 'Clinic & Healthcare'],
+    ['Education', 'Education & Training']
+  ];
+  function categoryMatches(recordCategory, filterCategory) {
+    if (!filterCategory || filterCategory === 'all') return true;
+    if (recordCategory === filterCategory) return true;
+    return CATEGORY_ALIAS_GROUPS.some(function (group) {
+      return group.indexOf(recordCategory) >= 0 && group.indexOf(filterCategory) >= 0;
+    });
+  }
   /* Industry profiles drive which sections / catalogue / CTA a card shows.
      Every category maps to exactly one industry; unknown ones fall back to
      'professional'. */
@@ -171,23 +194,38 @@
     if (/pm/i.test(m[3])) h += 12;
     return h * 60 + parseInt(m[2] || '0', 10);
   }
+  /* Opening hours are Nepal business hours: always evaluate the instant
+     in Asia/Kathmandu, never the viewer's device timezone. (This was the
+     directory-vs-dashboard contradiction: app.js used device time while
+     the dashboard used the Kathmandu schedule.) */
   function isOpenNow(hours, now) {
-    now = now || new Date();
     var text = String(hours || '');
     var times = text.match(/\d{1,2}(?::\d{2})?\s*(?:AM|PM)/gi);
     if (!times || times.length < 2) return null;
     var days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    var kt = kathmanduParts(now);
+    var today = days.indexOf(kt.day);
     var range = text.toLowerCase().match(/(sun|mon|tue|wed|thu|fri|sat)\s*[–—-]\s*(sun|mon|tue|wed|thu|fri|sat)/);
-    if (range) {
-      var start = days.indexOf(range[1]), end = days.indexOf(range[2]), today = now.getDay();
-      var inRange = start <= end ? (today >= start && today <= end)
-                                 : (today >= start || today <= end);
-      if (!inRange) return false;
+    function inRange(day) {
+      if (!range) return true;
+      var start = days.indexOf(range[1]), end = days.indexOf(range[2]);
+      return start <= end ? (day >= start && day <= end) : (day >= start || day <= end);
     }
     var open = parseTime(times[0]), close = parseTime(times[1]);
-    var cur = now.getHours() * 60 + now.getMinutes();
-    if (close <= open) return cur >= open || cur < close; /* overnight */
-    return cur >= open && cur < close;
+    var cur = kt.minutes;
+    if (close <= open) { /* overnight: evening belongs to today, early hours to yesterday */
+      return (cur >= open && inRange(today)) ||
+             (cur < close && inRange((today + 6) % 7));
+    }
+    return inRange(today) && cur >= open && cur < close;
+  }
+  /* THE single open/closed calculation for directory, profile and
+     dashboard: structured schedule wins, hours text is the fallback. */
+  function isOpenNowFor(b, now) {
+    if (!b) return null;
+    var open = isOpenNowSchedule(b.schedule, now);
+    if (open === null) open = isOpenNow(b.hours, now);
+    return open;
   }
 
   /* --- Next-gen record fields (all optional; old records get safe defaults) --- */
@@ -422,22 +460,6 @@
     /* reviews + gallery deliberately have no compact key: they never travel
        in the QR payload (size / privacy), only in local records. */
   };
-  /* Strip item photos (and empty/false noise) so catalogue/menu QR links
-     stay scannable; expandRecord + sanitizeRecord restore the defaults. */
-  function compactItems(list) {
-    return list.map(function (item, i) {
-      var out = {};
-      Object.keys(item).forEach(function (k) {
-        if (k === 'photo') return;
-        if (k === 'available' && item[k] === true) return;
-        if (k === 'order' && item[k] === i) return;
-        if (k === 'available') { if (item[k] === false) out[k] = false; return; }
-        if (item[k] === '' || item[k] === false || item[k] == null) return;
-        out[k] = item[k];
-      });
-      return out;
-    });
-  }
   function compactEditor(editor) {
     var out = {};
     Object.keys(EDITOR_DEFAULTS).forEach(function (k) {
@@ -458,13 +480,116 @@
     });
     return out;
   }
-  function compactRecord(record, includePhoto) {
+  /* --- QR payload v2 (2026-12-21 visual-QA fix) ---
+     A rich card (menu + schedule + offers) used to encode a ~2,800-char
+     link: the QR rendered as unscannable static. V2 shrinks it by:
+       1. positional tuples for menu/products/offers/listings/services
+          (item ids and photos never travel; ids are rebuilt on decode),
+       2. schedule as a run-length string ("0700-2200*5;0800-2200;..."),
+       3. omitting defaults (accent/template/category), whatsapp when it
+          equals phone (w:0 means "explicitly blank"), the https://
+          prefix on links, servicesDetailed when a menu is present and
+          the offer line when offersList is present (both rebuilt),
+       4. LZSS compression, marked with a "z2." prefix ("." cannot occur
+          in a legacy base64url payload, so old links are unambiguous).
+     If the link would still exceed ~1,000 chars, item descriptions/terms
+     are dropped from the QR payload only (name/price/category/veg/spicy/
+     popular stay; the local record is untouched), then a tiny embedded
+     photo is dropped. Reviews/gallery still never travel.
+     Backward compatibility: decodeCard accepts legacy full-key and
+     compact-key payloads exactly as before. New payloads need this
+     version of the site to open fully, so publish before printing QRs
+     generated by it; already-printed old QRs keep working. */
+  function trimTuple(tuple, minLength) {
+    var t = tuple.slice();
+    while (t.length > (minLength || 1) &&
+           (t[t.length - 1] === '' || t[t.length - 1] === 0 || t[t.length - 1] == null)) t.pop();
+    return t;
+  }
+  function compactSchedule(schedule) {
+    var s = sanitizeSchedule(schedule);
+    var hasDays = SCHEDULE_DAYS.some(function (d) { return !!s[d]; });
+    if (!hasDays && !s.tempClosed && !s.holidayNote) return '';
+    var parts = SCHEDULE_DAYS.map(function (day) {
+      var d = s[day];
+      if (!d) return '';
+      if (d.closed || !d.periods.length) return 'x';
+      return d.periods.map(function (p) {
+        return p[0].replace(':', '') + '-' + p[1].replace(':', '');
+      }).join(',');
+    });
+    var rle = [], run = 1;
+    for (var i = 1; i <= parts.length; i++) {
+      if (parts[i] === parts[i - 1]) run++;
+      else { rle.push(run > 1 ? parts[i - 1] + '*' + run : parts[i - 1]); run = 1; }
+    }
+    return (s.tempClosed ? '!' : '') + rle.join(';') +
+      (s.holidayNote ? '|' + s.holidayNote : '');
+  }
+  function expandSchedule(value) {
+    if (typeof value !== 'string') return value; /* legacy object form */
+    var out = {}, text = value;
+    var bar = text.indexOf('|');
+    if (bar >= 0) { out.holidayNote = text.slice(bar + 1); text = text.slice(0, bar); }
+    if (text.charAt(0) === '!') { out.tempClosed = true; text = text.slice(1); }
+    var parts = [];
+    text.split(';').forEach(function (part) {
+      var m = part.match(/^(.*)\*(\d+)$/);
+      var n = m ? Math.min(7, Number(m[2])) : 1;
+      for (var i = 0; i < n && parts.length < 7; i++) parts.push(m ? m[1] : part);
+    });
+    SCHEDULE_DAYS.forEach(function (day, i) {
+      var part = parts[i];
+      if (part == null || part === '') return;
+      if (part === 'x') { out[day] = { closed: true, periods: [] }; return; }
+      var periods = part.split(',').map(function (p) {
+        var m = p.match(/^(\d{2})(\d{2})-(\d{2})(\d{2})$/);
+        return m ? [m[1] + ':' + m[2], m[3] + ':' + m[4]] : null;
+      }).filter(Boolean);
+      out[day] = { closed: false, periods: periods };
+    });
+    return out;
+  }
+  function compactRecord(record, includePhoto, dropItemText) {
     var slim = sanitizeRecord(record);
-    var out = {};
+    var out = { '2': 1 }; /* v2 marker: distinguishes rebuilt fields from legacy payloads */
     Object.keys(COMPACT_KEYS).forEach(function (key) {
       var value = slim[key];
       if (key === 'photo' && !includePhoto) return;
-      if (key === 'products' || key === 'menuItems' || key === 'offersList') value = compactItems(value);
+      if (key === 'whatsapp') {
+        if (value === slim.phone && value) return; /* rebuilt from phone */
+        if (!value) { out[COMPACT_KEYS[key]] = 0; return; } /* explicitly blank */
+      }
+      if (key === 'accent' && value === '#e8a33d') return;
+      if (key === 'template' && value === 'midnight-gold') return;
+      if (key === 'category' && value === 'Other') return;
+      if (['website', 'facebook', 'instagram', 'maps', 'tiktok', 'youtube', 'linkedin'].indexOf(key) >= 0)
+        value = value.replace(/^https:\/\//, '');
+      if (key === 'servicesDetailed' && slim.menuItems.length) return; /* rebuilt from menu */
+      if (key === 'offer' && slim.offersList.length) return; /* rebuilt from first offer */
+      if (key === 'menuItems') value = value.map(function (m) {
+        return trimTuple([m.name, m.price, m.category,
+          m.veg === 'veg' ? 1 : m.veg === 'nonveg' ? 2 : 0, m.spicy,
+          m.popular ? 1 : 0, dropItemText ? '' : m.desc,
+          m.available === false ? 0 : ''], m.available === false ? 8 : 1);
+      });
+      else if (key === 'products') value = value.map(function (p, i) {
+        var t = [p.name, p.price, p.category, dropItemText ? '' : p.desc, p.discount,
+          (p.featured ? 1 : 0) | (p.available === false ? 2 : 0)];
+        if (p.order !== i) t.push(p.order);
+        return trimTuple(t, p.order !== i ? 7 : 1);
+      });
+      else if (key === 'offersList') value = value.map(function (o) {
+        return trimTuple([o.title, o.discount, o.start, o.end,
+          dropItemText ? '' : o.desc, dropItemText ? '' : o.terms]);
+      });
+      else if (key === 'rooms' || key === 'doctors' || key === 'packages')
+        value = value.map(function (x) {
+          return trimTuple([x.name, x.price, dropItemText ? '' : x.desc]);
+        });
+      else if (key === 'servicesDetailed')
+        value = value.map(function (s) { return trimTuple([s.name, s.price]); });
+      else if (key === 'schedule') value = compactSchedule(value);
       else if (key === 'editor') value = compactEditor(value);
       else if (key === 'visibility') value = compactVisibility(value);
       if (value === '' || value == null || value === false) return;
@@ -478,37 +603,177 @@
     });
     return out;
   }
-  function expandRecord(obj) {
+  function expandTuples(out) {
+    function isTupleList(list) {
+      return Array.isArray(list) && list.length && Array.isArray(list[0]);
+    }
+    if (isTupleList(out.menuItems)) out.menuItems = out.menuItems.map(function (t, i) {
+      return { id: 'm' + i, name: t[0], price: t[1], category: t[2] || '',
+        veg: t[3] === 1 ? 'veg' : t[3] === 2 ? 'nonveg' : '', spicy: t[4] || 0,
+        popular: !!t[5], desc: t[6] || '', available: t[7] !== 0 };
+    });
+    if (isTupleList(out.products)) out.products = out.products.map(function (t, i) {
+      return { id: 'p' + i, name: t[0], price: t[1], category: t[2] || '',
+        desc: t[3] || '', discount: t[4] || '', featured: !!((t[5] || 0) & 1),
+        available: !((t[5] || 0) & 2), order: t[6] == null ? i : t[6] };
+    });
+    if (isTupleList(out.offersList)) out.offersList = out.offersList.map(function (t, i) {
+      return { id: 'o' + i, title: t[0], discount: t[1] || '', start: t[2] || '',
+        end: t[3] || '', desc: t[4] || '', terms: t[5] || '' };
+    });
+    ['rooms', 'doctors', 'packages'].forEach(function (key) {
+      if (isTupleList(out[key])) out[key] = out[key].map(function (t) {
+        return { name: t[0], price: t[1], desc: t[2] || '' };
+      });
+    });
+    if (isTupleList(out.servicesDetailed))
+      out.servicesDetailed = out.servicesDetailed.map(function (t) {
+        return { name: t[0], price: t[1] || '' };
+      });
+    if (typeof out.schedule === 'string') out.schedule = expandSchedule(out.schedule);
+    return out;
+  }
+  function expandRecord(obj, isV2) {
     if (!obj || typeof obj !== 'object') return null;
     if (obj.name) return sanitizeRecord(obj); /* legacy full-key payload */
     var out = {};
     Object.keys(COMPACT_KEYS).forEach(function (key) {
       if (obj[COMPACT_KEYS[key]] != null) out[key] = obj[COMPACT_KEYS[key]];
     });
+    expandTuples(out);
+    if (isV2 || obj['2'] === 1) {
+      if (out.whatsapp === 0) out.whatsapp = '';
+      else if (out.whatsapp == null && out.phone) out.whatsapp = out.phone;
+      if (!out.servicesDetailed && Array.isArray(out.menuItems) && out.menuItems.length)
+        out.servicesDetailed = out.menuItems.map(function (m) {
+          return { name: m.name, price: m.price ? 'NPR ' + m.price : '' };
+        });
+      if (!out.offer && Array.isArray(out.offersList) && out.offersList.length)
+        out.offer = out.offersList[0].title;
+    }
     return sanitizeRecord(out);
   }
-  function encodeCard(record) {
-    var includePhoto = !!(record && record.photo && record.photo.length < 900);
-    var json = JSON.stringify(compactRecord(record, includePhoto));
+  /* Minimal LZSS over UTF-8 bytes. Token stream: control <128 = literal
+     run of control+1 bytes; control >=128 = match of (control&127)+3
+     bytes at the following 16-bit big-endian back-offset. */
+  function utf8Bytes(text) {
+    if (typeof TextEncoder !== 'undefined') return Array.from(new TextEncoder().encode(text));
+    var bin = unescape(encodeURIComponent(text)), out = [];
+    for (var i = 0; i < bin.length; i++) out.push(bin.charCodeAt(i));
+    return out;
+  }
+  function bytesToUtf8(bytes) {
+    if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(new Uint8Array(bytes));
+    var bin = '';
+    bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+    return decodeURIComponent(escape(bin));
+  }
+  function lzCompress(bytes) {
+    var out = [], table = {}, i = 0, litStart = 0;
+    function keyAt(pos) { return (bytes[pos] << 16) | (bytes[pos + 1] << 8) | bytes[pos + 2]; }
+    function remember(pos) {
+      if (pos + 2 >= bytes.length) return;
+      var k = keyAt(pos);
+      (table[k] = table[k] || []).push(pos);
+    }
+    function flushLiterals(end) {
+      while (litStart < end) {
+        var n = Math.min(128, end - litStart);
+        out.push(n - 1);
+        for (var k = 0; k < n; k++) out.push(bytes[litStart + k]);
+        litStart += n;
+      }
+    }
+    while (i < bytes.length) {
+      var bestLen = 0, bestOff = 0;
+      if (i + 2 < bytes.length) {
+        var cand = table[keyAt(i)] || [];
+        for (var ci = cand.length - 1; ci >= 0 && ci >= cand.length - 8; ci--) {
+          var pos = cand[ci], off = i - pos;
+          if (off <= 0 || off > 65535) continue;
+          var len = 0;
+          while (i + len < bytes.length && len < 130 && bytes[pos + len] === bytes[i + len]) len++;
+          if (len > bestLen) { bestLen = len; bestOff = off; }
+        }
+      }
+      if (bestLen >= 4) {
+        flushLiterals(i);
+        out.push(0x80 | (bestLen - 3), (bestOff >> 8) & 255, bestOff & 255);
+        for (var m = 0; m < bestLen; m++) remember(i + m);
+        i += bestLen; litStart = i;
+      } else { remember(i); i++; }
+    }
+    flushLiterals(bytes.length);
+    return out;
+  }
+  function lzDecompress(bytes) {
+    var out = [], i = 0;
+    while (i < bytes.length) {
+      var control = bytes[i++];
+      if (control < 128) {
+        var n = control + 1;
+        if (i + n > bytes.length) throw new Error('truncated payload');
+        for (var k = 0; k < n; k++) out.push(bytes[i++]);
+      } else {
+        if (i + 2 > bytes.length) throw new Error('truncated payload');
+        var len = (control & 127) + 3;
+        var off = (bytes[i] << 8) | bytes[i + 1]; i += 2;
+        if (!off || off > out.length) throw new Error('bad payload offset');
+        var start = out.length - off;
+        for (var j = 0; j < len; j++) out.push(out[start + j]);
+      }
+      if (out.length > 262144) throw new Error('payload too large');
+    }
+    return out;
+  }
+  function bytesToBase64Url(bytes) {
     var b64;
     if (typeof Buffer !== 'undefined' && typeof window === 'undefined') {
-      b64 = Buffer.from(json, 'utf8').toString('base64');
+      b64 = Buffer.from(bytes).toString('base64');
     } else {
-      b64 = btoa(unescape(encodeURIComponent(json)));
+      var bin = '';
+      for (var i = 0; i < bytes.length; i += 8192)
+        bin += String.fromCharCode.apply(null, bytes.slice(i, i + 8192));
+      b64 = btoa(bin);
     }
     return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
+  function base64UrlToBytes(code) {
+    var b64 = String(code || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    if (typeof Buffer !== 'undefined' && typeof window === 'undefined')
+      return Array.from(Buffer.from(b64, 'base64'));
+    var bin = atob(b64), out = [];
+    for (var i = 0; i < bin.length; i++) out.push(bin.charCodeAt(i));
+    return out;
+  }
+  function encodeCard(record) {
+    var includePhoto = !!(record && record.photo && record.photo.length < 900);
+    var variants = [
+      { photo: includePhoto, dropItemText: false },
+      { photo: includePhoto, dropItemText: true },
+      { photo: false, dropItemText: true }
+    ];
+    var best = null;
+    for (var v = 0; v < variants.length; v++) {
+      var json = JSON.stringify(compactRecord(record, variants[v].photo, variants[v].dropItemText));
+      var plain = bytesToBase64Url(utf8Bytes(json));
+      var packed = 'z2.' + bytesToBase64Url(lzCompress(utf8Bytes(json)));
+      var candidate = packed.length < plain.length ? packed : plain;
+      if (!best || candidate.length < best.length) best = candidate;
+      /* ~1,000-char full link (42-char base + "#/c/") stays scannable. */
+      if (candidate.length <= 950) return candidate;
+    }
+    return best;
+  }
   function decodeCard(code) {
     try {
-      var b64 = String(code || '').replace(/-/g, '+').replace(/_/g, '/');
-      while (b64.length % 4) b64 += '=';
-      var json;
-      if (typeof Buffer !== 'undefined' && typeof window === 'undefined') {
-        json = Buffer.from(b64, 'base64').toString('utf8');
-      } else {
-        json = decodeURIComponent(escape(atob(b64)));
+      var text = String(code || '');
+      if (text.indexOf('z2.') === 0) {
+        var json = bytesToUtf8(lzDecompress(base64UrlToBytes(text.slice(3))));
+        return expandRecord(JSON.parse(json), true);
       }
-      return expandRecord(JSON.parse(json));
+      return expandRecord(JSON.parse(bytesToUtf8(base64UrlToBytes(text))), false);
     } catch (e) { return null; }
   }
   var CANONICAL_BASE = 'https://brishab7.github.io/card-sathi/';
@@ -719,9 +984,8 @@
         formatServiceLines(b.servicesDetailed), itemNames,
         (b.offersList || []).map(function (o) { return o.title; }).join(' ')
       ].join(' ').toLowerCase();
-      var open = isOpenNowSchedule(b.schedule, f.now);
-      if (open === null) open = isOpenNow(b.hours, f.now);
-      return (!f.category || f.category === 'all' || b.category === f.category) &&
+      var open = isOpenNowFor(b, f.now);
+      return categoryMatches(b.category, f.category) &&
         (!f.city || f.city === 'all' || b.city === f.city) &&
         (!f.service || f.service === 'all' || hay.indexOf(String(f.service).toLowerCase()) >= 0) &&
         (!f.openOnly || open === true) &&
@@ -983,7 +1247,9 @@
   }
 
   return {
-    STORAGE_KEY: STORAGE_KEY, CATEGORIES: CATEGORIES, TEMPLATES: TEMPLATES,
+    STORAGE_KEY: STORAGE_KEY, CATEGORIES: CATEGORIES,
+    REGISTRATION_CATEGORIES: REGISTRATION_CATEGORIES, categoryMatches: categoryMatches,
+    TEMPLATES: TEMPLATES,
     SAMPLES: SAMPLES, escapeHtml: escapeHtml, uid: uid, normalizeUrl: normalizeUrl,
     phoneDigits: phoneDigits, formatPhoneNP: formatPhoneNP,
     isValidPhoneNP: isValidPhoneNP, waNumber: waNumber, cleanServices: cleanServices,
@@ -994,7 +1260,7 @@
     samplesHidden: samplesHidden, setSamplesHidden: setSamplesHidden,
     directoryRecords: directoryRecords, filterDirectory: filterDirectory,
     FONT_STYLES: FONT_STYLES, LOGO_POSITIONS: LOGO_POSITIONS, parseServiceLines: parseServiceLines,
-    formatServiceLines: formatServiceLines, isOpenNow: isOpenNow,
+    formatServiceLines: formatServiceLines, isOpenNow: isOpenNow, isOpenNowFor: isOpenNowFor,
     incrementView: incrementView, getViews: getViews, loadViews: loadViews,
     isValidEmail: isValidEmail, isValidUrlInput: isValidUrlInput,
     searchSuggestions: searchSuggestions, makeDraft: makeDraft, parseDraft: parseDraft,

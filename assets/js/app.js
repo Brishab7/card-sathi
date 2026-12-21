@@ -15,8 +15,10 @@
       .map(function (w) { return w[0]; }).join('').toUpperCase() || 'C';
   }
   function qrUrl(link, size, format) {
+    /* ecc=L: lowest error correction = fewest modules = easiest scan.
+       No logo is overlaid on these QRs, so L is safe here. */
     return 'https://api.qrserver.com/v1/create-qr-code/?size=' + (size || 240) + 'x' + (size || 240) +
-      '&margin=4' + (format ? '&format=' + format : '') + '&data=' + encodeURIComponent(link);
+      '&margin=8&ecc=L' + (format ? '&format=' + format : '') + '&data=' + encodeURIComponent(link);
   }
   function toast(msg) {
     var t = document.createElement('div');
@@ -37,9 +39,9 @@
       : '<div class="card-logo" aria-hidden="true">' + esc(initials(b.name)) + '</div>';
     var services = (b.services || []).map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('');
     var cls = 'biz-card t-' + esc(b.template) + ' layout-' + esc(templateLayout(b.template)) +
-      ' font-' + esc(b.fontStyle || 'serif');
+      ' font-' + esc(b.fontStyle || 'serif') + (b.sample ? ' has-sample' : '');
     var qr = '<div class="card-qr"><span class="qr-loading">Loading QR…</span><img alt="QR code opening this visiting card" decoding="async" src="' +
-      esc(qrUrl(link, 180)) + '" onload="this.previousSibling.style.display=\'none\'" ' +
+      esc(qrUrl(link, 360)) + '" onload="this.previousSibling.style.display=\'none\'" ' +
       'onerror="this.previousSibling.textContent=\'QR offline\'"></div>';
     var front = '<article class="' + cls + '" style="--accent:' + esc(b.accent) + '">' +
       '<span class="card-accent-bar"></span>' +
@@ -94,7 +96,7 @@
     return '<div class="qr-panel no-print"><h3>Your QR visiting card</h3>' +
       '<p class="hint">Anyone who scans this QR opens your virtual visiting card directly. ' +
       'The link is self-contained, so it works on any phone; a shared nationwide directory arrives with the backend.</p>' +
-      '<img class="qr-big" alt="Large QR code for ' + esc(b.name) + '" src="' + esc(qrUrl(link, 480)) + '">' +
+      '<img class="qr-big" alt="Large QR code for ' + esc(b.name) + '" src="' + esc(qrUrl(link, 640)) + '">' +
       '<div class="share-row"><input class="input" readonly value="' + esc(link) + '" aria-label="Your card link">' +
       '<button class="btn btn-solid btn-small" type="button" data-qr-act="copy">Copy link</button></div>' +
       '<div class="qr-actions">' +
@@ -123,10 +125,32 @@
   $('heroCard').innerHTML = cardHtml(heroBiz, {});
   $('heroPhoneCard').innerHTML = cardHtml(S.sanitizeRecord(Object.assign({}, heroBiz,
     { template: 'modern-gradient', sample: false })), {});
+  var TEMPLATE_DEMOS = {
+    'midnight-gold': ['The Golden Lounge', 'Owner', 'Cafe & Restaurant', 'Fine dining & drinks'],
+    'clean-white': ['Sharma Traders', 'Proprietor', 'Retail Shop', 'Quality goods, fair prices'],
+    'himalayan-green': ['Himal Organic Store', 'Founder', 'Retail Shop', 'From the Himalayas to you'],
+    'royal-blue': ['Pokhara Consultancy', 'Consultant', 'Professional Services', 'Advice you can trust'],
+    'minimal-pro': ['A. Shrestha Studio', 'Architect', 'Professional Services', 'Design, simply done'],
+    'modern-gradient': ['TechSathi Nepal', 'CEO', 'IT & Services', 'Websites & apps that grow'],
+    'cafe-bistro': ['Lakeside Sample Cafe', 'Sample Owner', 'Cafe & Restaurant', 'Serving coffee since 2026'],
+    'hotel-luxe': ['Himalayan View Hotel', 'Front Desk', 'Hotel & Resort', 'Rooms with a lake view'],
+    'retail-pop': ['Pokhara Mart', 'Shop Owner', 'Retail Shop', 'Daily needs, best deals'],
+    'photo-studio': ['Pixel Studio', 'Photographer', 'Photography Studio', 'Weddings & portraits'],
+    'medical-care': ['Pokhara Care Clinic', 'Dr. Sample', 'Clinic & Healthcare', 'Care for your family'],
+    'corporate': ['Everest Group Pvt. Ltd.', 'Managing Director', 'Professional Services', 'Building Nepal together'],
+    'real-estate': ['Pokhara Homes', 'Property Advisor', 'Real Estate', 'Homes & land in Pokhara'],
+    'beauty-salon': ['Glow Beauty Salon', 'Beautician', 'Beauty & Salon', 'Look good, feel great'],
+    'travel': ['Himalayan Trails Tours', 'Tour Guide', 'Travel & Tourism', 'Treks, tours & stories']
+  };
   $('templateShowcase').innerHTML = S.TEMPLATES.map(function (t) {
-    var demo = S.sanitizeRecord(Object.assign({}, heroBiz, {
-      template: t.id, sample: false, name: 'Your Business', tagline: 'Your tagline here',
-      verified: false }));
+    var d = TEMPLATE_DEMOS[t.id] || ['Your Business', 'Owner', 'Other', 'Your tagline here'];
+    /* Slim demo record (not the full sample cafe) so each template QR
+       encodes a short, scannable link instead of the whole menu. */
+    var demo = S.sanitizeRecord({
+      id: 'demo-' + t.id, template: t.id, sample: false, verified: false,
+      name: d[0], owner: d[1], category: d[2], tagline: d[3], city: 'Pokhara',
+      phone: '9840000001', whatsapp: '9840000001', email: 'hello@example.com',
+      address: 'Lakeside Road', accent: heroBiz.accent, status: 'approved' });
     return '<button type="button" class="template-item" data-use-template="' + t.id + '">' +
       cardHtml(demo, {}) + '<figcaption>' + esc(t.name) + '<span>' + esc(t.for) +
       ' — tap to create with this design</span></figcaption></button>';
@@ -138,7 +162,7 @@
     document.getElementById('create').scrollIntoView({ behavior: 'smooth' });
     toast('Design selected — add your details and publish.');
   });
-  $('categoryChips').innerHTML = S.CATEGORIES.filter(function (c) { return c !== 'Other'; })
+  $('categoryChips').innerHTML = (S.REGISTRATION_CATEGORIES || S.CATEGORIES).filter(function (c) { return c !== 'Other'; })
     .map(function (c) { return '<button type="button" class="chip" data-cat="' + esc(c) + '">' + esc(c) + '</button>'; }).join('');
   $('categoryChips').addEventListener('click', function (e) {
     var chip = e.target.closest('[data-cat]'); if (!chip) return;
@@ -148,7 +172,10 @@
   });
 
   /* Form setup */
-  $('f-category').innerHTML = S.CATEGORIES.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+  /* New registrations see de-duplicated categories; legacy values stay
+     valid for saved cards (directory filter below keeps all of them). */
+  $('f-category').innerHTML = (S.REGISTRATION_CATEGORIES || S.CATEGORIES)
+    .map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
   $('dirCategory').innerHTML = '<option value="all">All categories</option>' +
     S.CATEGORIES.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
   $('templatePicker').innerHTML = S.TEMPLATES.map(function (t) {
@@ -428,8 +455,8 @@
         '<div class="dir-meta"><div class="dir-badges">' +
         (b.sample ? '<span class="badge badge-sample">Sample</span>'
           : '<span class="badge badge-local">On this device</span><span class="badge badge-approved">Listed</span>') +
-        (S.isOpenNow(b.hours) === true ? '<span class="badge badge-approved">Open now</span>'
-          : S.isOpenNow(b.hours) === false ? '<span class="badge badge-local">Closed now</span>' : '') +
+        (S.isOpenNowFor(b) === true ? '<span class="badge badge-approved">Open now</span>'
+          : S.isOpenNowFor(b) === false ? '<span class="badge badge-local">Closed now</span>' : '') +
         (b.verified && !b.sample ? '<span class="badge badge-approved">✓ Verified</span>' : '') +
         (b.featured && !b.sample ? '<span class="badge badge-featured">Featured</span>' : '') +
         '<span class="badge badge-local">' + esc(b.category) + ' · ' + esc(b.city) + '</span></div>' +
@@ -489,7 +516,7 @@
       '</div>' + qrPanelHtml(b, link);
     bindQrPanel($('profileActions'), b, link);
     var views = S.incrementView(b.id);
-    var open = S.isOpenNow(b.hours);
+    var open = S.isOpenNowFor(b);
     var enquireWa = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(
       'Namaste ' + b.name + ', I saw your Card Sathi card. I want to enquire about your services.') : '';
     var gallery = [b.ownerPhoto, b.photo].filter(Boolean);
@@ -767,6 +794,12 @@
     if (dirty) { saveDraft(); e.preventDefault(); e.returnValue = ''; }
   });
   function applyDraft(d) {
+    if (d.fields.category && !Array.from($('f-category').options)
+        .some(function (o) { return o.value === d.fields.category; })) {
+      var legacy = document.createElement('option');
+      legacy.textContent = d.fields.category; legacy.value = d.fields.category;
+      $('f-category').appendChild(legacy);
+    }
     Object.keys(d.fields).forEach(function (k) {
       if (FIELD_IDS[k]) $(FIELD_IDS[k]).value = d.fields[k];
     });
