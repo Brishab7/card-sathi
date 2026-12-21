@@ -12,7 +12,63 @@
   var STORAGE_KEY = 'cardsathi_records_v1';
   var SAMPLES_HIDDEN_KEY = 'cardsathi_samples_hidden_v1';
   var CATEGORIES = ['Cafe', 'Restaurant', 'Cafe & Restaurant', 'Hotel & Travel', 'Shop & Retail', 'Health & Pharmacy',
-    'Beauty & Salon', 'Education', 'IT & Services', 'Construction', 'Transport', 'Other'];
+    'Beauty & Salon', 'Education', 'IT & Services', 'Construction', 'Transport', 'Other',
+    'Hotel & Resort', 'Retail Shop', 'Photography Studio', 'Clinic & Healthcare', 'Real Estate',
+    'Travel & Tourism', 'Education & Training', 'Professional Services'];
+  /* Industry profiles drive which sections / catalogue / CTA a card shows.
+     Every category maps to exactly one industry; unknown ones fall back to
+     'professional'. */
+  var INDUSTRY_PROFILES = [
+    { id: 'restaurant', label: 'Cafe & Restaurant',
+      sections: ['menu', 'gallery', 'offers', 'hours', 'reservation', 'delivery'],
+      catalogueLabel: 'Menu', primaryCta: 'Reserve a Table' },
+    { id: 'hotel', label: 'Hotel & Resort',
+      sections: ['rooms', 'facilities', 'gallery', 'offers', 'hours', 'booking'],
+      catalogueLabel: 'Rooms', primaryCta: 'Book a Room' },
+    { id: 'retail', label: 'Retail Shop',
+      sections: ['catalogue', 'offers', 'gallery', 'hours', 'whatsapp-order'],
+      catalogueLabel: 'Catalogue', primaryCta: 'Order on WhatsApp' },
+    { id: 'photography', label: 'Photography Studio',
+      sections: ['portfolio', 'packages', 'gallery', 'offers', 'hours', 'booking'],
+      catalogueLabel: 'Packages', primaryCta: 'Book a Shoot' },
+    { id: 'clinic', label: 'Clinic & Healthcare',
+      sections: ['services', 'doctors', 'gallery', 'hours', 'appointment'],
+      catalogueLabel: 'Services', primaryCta: 'Book Appointment' },
+    { id: 'salon', label: 'Beauty & Salon',
+      sections: ['services', 'packages', 'gallery', 'offers', 'hours', 'appointment'],
+      catalogueLabel: 'Services', primaryCta: 'Book Appointment' },
+    { id: 'realestate', label: 'Real Estate',
+      sections: ['catalogue', 'gallery', 'offers', 'hours', 'booking'],
+      catalogueLabel: 'Listings', primaryCta: 'Book a Viewing' },
+    { id: 'travel', label: 'Travel & Tourism',
+      sections: ['packages', 'gallery', 'offers', 'hours', 'booking'],
+      catalogueLabel: 'Tour Packages', primaryCta: 'Plan My Trip' },
+    { id: 'education', label: 'Education & Training',
+      sections: ['packages', 'gallery', 'offers', 'hours', 'appointment'],
+      catalogueLabel: 'Courses', primaryCta: 'Enquire Now' },
+    { id: 'professional', label: 'Professional Services',
+      sections: ['services', 'gallery', 'offers', 'hours'],
+      catalogueLabel: 'Services', primaryCta: 'Get a Quote' }
+  ];
+  var CATEGORY_INDUSTRY = {
+    'Cafe': 'restaurant', 'Restaurant': 'restaurant', 'Cafe & Restaurant': 'restaurant',
+    'Hotel & Resort': 'hotel', 'Hotel & Travel': 'hotel',
+    'Shop & Retail': 'retail', 'Retail Shop': 'retail',
+    'Photography Studio': 'photography',
+    'Health & Pharmacy': 'clinic', 'Clinic & Healthcare': 'clinic',
+    'Beauty & Salon': 'salon', 'Real Estate': 'realestate',
+    'Travel & Tourism': 'travel',
+    'Education': 'education', 'Education & Training': 'education',
+    'IT & Services': 'professional', 'Professional Services': 'professional',
+    'Construction': 'professional', 'Transport': 'professional', 'Other': 'professional'
+  };
+  function industryFor(category) {
+    var id = CATEGORY_INDUSTRY[category] || 'professional';
+    for (var i = 0; i < INDUSTRY_PROFILES.length; i++) {
+      if (INDUSTRY_PROFILES[i].id === id) return INDUSTRY_PROFILES[i];
+    }
+    return INDUSTRY_PROFILES[INDUSTRY_PROFILES.length - 1];
+  }
   /* First four ids are legacy (existing share links); never rename them. */
   var TEMPLATES = [
     { id: 'midnight-gold', name: 'Luxury Black & Gold', layout: 'luxury', for: 'Premium brands' },
@@ -134,6 +190,128 @@
     return cur >= open && cur < close;
   }
 
+  /* --- Next-gen record fields (all optional; old records get safe defaults) --- */
+  function cleanText(v, cap) { return String(v == null ? '' : v).trim().slice(0, cap); }
+  function cleanPrice(v) {
+    var n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, ''));
+    if (!isFinite(n) || n < 0) return 0;
+    return Math.round(n * 100) / 100;
+  }
+  function itemId(v) { return cleanText(v, 60) || uid(); }
+  function cleanProducts(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(function (p) { return p && typeof p === 'object' && cleanText(p.name, 80); })
+      .slice(0, 60).map(function (p, i) {
+        return { id: itemId(p.id), name: cleanText(p.name, 80), desc: cleanText(p.desc, 300),
+          price: cleanPrice(p.price), category: cleanText(p.category, 60),
+          available: p.available !== false, featured: !!p.featured,
+          discount: cleanText(p.discount, 40), photo: validImage(p.photo),
+          order: isFinite(Number(p.order)) && p.order != null && p.order !== '' ? Math.round(Number(p.order)) : i };
+      });
+  }
+  function cleanMenuItems(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(function (m) { return m && typeof m === 'object' && cleanText(m.name, 80); })
+      .slice(0, 80).map(function (m) {
+        var spicy = Math.round(Number(m.spicy) || 0);
+        return { id: itemId(m.id), name: cleanText(m.name, 80), desc: cleanText(m.desc, 300),
+          price: cleanPrice(m.price), category: cleanText(m.category, 60),
+          veg: ['veg', 'nonveg'].indexOf(m.veg) >= 0 ? m.veg : '',
+          spicy: Math.min(3, Math.max(0, spicy)), popular: !!m.popular,
+          available: m.available !== false, photo: validImage(m.photo) };
+      });
+  }
+  var SCHEDULE_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+  function validTime(v) {
+    return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim()) ? v.trim() : '';
+  }
+  function timeToMinutes(v) { var p = v.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+  /* {} means "no structured schedule set" (fall back to the hours text). */
+  function sanitizeSchedule(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    var out = {};
+    SCHEDULE_DAYS.forEach(function (day) {
+      var d = value[day];
+      if (!d || typeof d !== 'object') return;
+      var periods = (Array.isArray(d.periods) ? d.periods : []).map(function (p) {
+        var open, close;
+        if (Array.isArray(p)) { open = validTime(p[0]); close = validTime(p[1]); }
+        else if (p && typeof p === 'object') { open = validTime(p.open); close = validTime(p.close); }
+        return open && close ? [open, close] : null;
+      }).filter(Boolean).slice(0, 2);
+      out[day] = { closed: !!d.closed, periods: periods };
+    });
+    if (value.tempClosed) out.tempClosed = true;
+    var note = cleanText(value.holidayNote, 160);
+    if (note) out.holidayNote = note;
+    return out;
+  }
+  function validDate(v) {
+    var s = cleanText(v, 10);
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    var mo = Number(m[2]), da = Number(m[3]);
+    if (mo < 1 || mo > 12 || da < 1 || da > 31) return '';
+    var d = new Date(Date.UTC(Number(m[1]), mo - 1, da));
+    return (d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === mo - 1 && d.getUTCDate() === da) ? s : '';
+  }
+  function cleanOffers(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(function (o) { return o && typeof o === 'object' && cleanText(o.title, 100); })
+      .slice(0, 20).map(function (o) {
+        return { id: itemId(o.id), title: cleanText(o.title, 100), desc: cleanText(o.desc, 300),
+          discount: cleanText(o.discount, 40), photo: validImage(o.photo),
+          start: validDate(o.start), end: validDate(o.end), terms: cleanText(o.terms, 300) };
+      });
+  }
+  function cleanReviews(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(function (r) { return r && typeof r === 'object' && cleanText(r.name, 80); })
+      .slice(0, 50).map(function (r) {
+        var rating = Math.round(Number(r.rating) || 5);
+        return { id: itemId(r.id), name: cleanText(r.name, 80),
+          rating: Math.min(5, Math.max(1, rating)), text: cleanText(r.text, 500),
+          date: validDate(r.date), response: cleanText(r.response, 300),
+          reported: !!r.reported, hidden: !!r.hidden, demo: !!r.demo };
+      });
+  }
+  var EDITOR_DEFAULTS = { fontSize: 'm', align: 'left', bg: '', buttonStyle: 'pill',
+    borderStyle: 'none', displayMode: 'full',
+    sections: { catalogue: true, menu: true, offers: true, reviews: true, gallery: true, hours: true } };
+  function sanitizeEditor(value) {
+    var e = (value && typeof value === 'object') ? value : {};
+    var sec = (e.sections && typeof e.sections === 'object') ? e.sections : {};
+    var sections = {};
+    Object.keys(EDITOR_DEFAULTS.sections).forEach(function (k) { sections[k] = sec[k] !== false; });
+    return {
+      fontSize: ['s', 'm', 'l'].indexOf(e.fontSize) >= 0 ? e.fontSize : EDITOR_DEFAULTS.fontSize,
+      align: ['left', 'center'].indexOf(e.align) >= 0 ? e.align : EDITOR_DEFAULTS.align,
+      bg: /^#[0-9a-f]{6}$/i.test(e.bg || '') ? e.bg : '',
+      buttonStyle: ['pill', 'rounded', 'square'].indexOf(e.buttonStyle) >= 0 ? e.buttonStyle : EDITOR_DEFAULTS.buttonStyle,
+      borderStyle: ['none', 'thin', 'bold'].indexOf(e.borderStyle) >= 0 ? e.borderStyle : EDITOR_DEFAULTS.borderStyle,
+      displayMode: ['compact', 'full'].indexOf(e.displayMode) >= 0 ? e.displayMode : EDITOR_DEFAULTS.displayMode,
+      sections: sections
+    };
+  }
+  function sanitizeVisibility(value) {
+    var v = (value && typeof value === 'object') ? value : {};
+    var out = {};
+    ['phone', 'whatsapp', 'email', 'paymentQr', 'photos'].forEach(function (k) { out[k] = v[k] !== false; });
+    return out;
+  }
+  /* rooms / doctors / packages share one simple shape. */
+  function cleanListings(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(function (x) { return x && typeof x === 'object' && cleanText(x.name, 80); })
+      .slice(0, 20).map(function (x) {
+        return { name: cleanText(x.name, 80), desc: cleanText(x.desc, 300), price: cleanPrice(x.price) };
+      });
+  }
+  function cleanStringList(value, cap, itemCap) {
+    if (!Array.isArray(value)) return [];
+    return value.map(function (s) { return cleanText(s, itemCap); }).filter(Boolean).slice(0, cap);
+  }
+
   function sanitizeRecord(input) {
     input = input || {};
     var template = TEMPLATES.some(function (t) { return t.id === input.template; })
@@ -182,6 +360,20 @@
       status: ['pending', 'approved', 'rejected'].indexOf(input.status) >= 0 ? input.status : 'pending',
       featured: !!input.featured,
       sample: !!input.sample,
+      products: cleanProducts(input.products),
+      menuItems: cleanMenuItems(input.menuItems),
+      schedule: sanitizeSchedule(input.schedule),
+      offersList: cleanOffers(input.offersList),
+      reviews: cleanReviews(input.reviews),
+      editor: sanitizeEditor(input.editor),
+      visibility: sanitizeVisibility(input.visibility),
+      gallery: (Array.isArray(input.gallery) ? input.gallery : [])
+        .map(validImage).filter(Boolean).slice(0, 6),
+      referralCode: cleanText(input.referralCode, 30),
+      rooms: cleanListings(input.rooms),
+      facilities: cleanStringList(input.facilities, 20, 80),
+      doctors: cleanListings(input.doctors),
+      packages: cleanListings(input.packages),
       createdAt: input.createdAt || new Date().toISOString(),
       updatedAt: input.updatedAt || new Date().toISOString()
     };
@@ -223,20 +415,65 @@
     maps: 'm', services: 'v', photo: 'x', template: 'k', accent: 'z',
     established: 'j', languages: 'l', areas: 'r', delivery: 'q', offer: 'u',
     servicesDetailed: 'sv', tiktok: 'tt', youtube: 'yt', linkedin: 'in',
-    enquiry: 'eq', verified: 'vf', paymentLabel: 'pl', fontStyle: 'fs', logoPos: 'lp'
+    enquiry: 'eq', verified: 'vf', paymentLabel: 'pl', fontStyle: 'fs', logoPos: 'lp',
+    products: 'pr', menuItems: 'mu', schedule: 'sc', offersList: 'of', editor: 'ed',
+    visibility: 'vs', rooms: 'rm', doctors: 'dr', packages: 'pk', facilities: 'fc',
+    referralCode: 'rf'
+    /* reviews + gallery deliberately have no compact key: they never travel
+       in the QR payload (size / privacy), only in local records. */
   };
+  /* Strip item photos (and empty/false noise) so catalogue/menu QR links
+     stay scannable; expandRecord + sanitizeRecord restore the defaults. */
+  function compactItems(list) {
+    return list.map(function (item, i) {
+      var out = {};
+      Object.keys(item).forEach(function (k) {
+        if (k === 'photo') return;
+        if (k === 'available' && item[k] === true) return;
+        if (k === 'order' && item[k] === i) return;
+        if (k === 'available') { if (item[k] === false) out[k] = false; return; }
+        if (item[k] === '' || item[k] === false || item[k] == null) return;
+        out[k] = item[k];
+      });
+      return out;
+    });
+  }
+  function compactEditor(editor) {
+    var out = {};
+    Object.keys(EDITOR_DEFAULTS).forEach(function (k) {
+      if (k === 'sections') return;
+      if (editor[k] !== EDITOR_DEFAULTS[k]) out[k] = editor[k];
+    });
+    var sections = {};
+    Object.keys(EDITOR_DEFAULTS.sections).forEach(function (k) {
+      if (editor.sections[k] !== EDITOR_DEFAULTS.sections[k]) sections[k] = editor.sections[k];
+    });
+    if (Object.keys(sections).length) out.sections = sections;
+    return out;
+  }
+  function compactVisibility(visibility) {
+    var out = {};
+    Object.keys(visibility).forEach(function (k) {
+      if (visibility[k] !== true) out[k] = visibility[k];
+    });
+    return out;
+  }
   function compactRecord(record, includePhoto) {
     var slim = sanitizeRecord(record);
     var out = {};
     Object.keys(COMPACT_KEYS).forEach(function (key) {
       var value = slim[key];
       if (key === 'photo' && !includePhoto) return;
+      if (key === 'products' || key === 'menuItems' || key === 'offersList') value = compactItems(value);
+      else if (key === 'editor') value = compactEditor(value);
+      else if (key === 'visibility') value = compactVisibility(value);
       if (value === '' || value == null || value === false) return;
       if (key === 'paymentLabel' && value === 'eSewa') return;
       if (key === 'enquiry' && value === 'whatsapp') return;
       if (key === 'fontStyle' && value === 'serif') return;
       if (key === 'logoPos' && value === 'left') return;
       if (Array.isArray(value) && !value.length) return;
+      if (value && typeof value === 'object' && !Array.isArray(value) && !Object.keys(value).length) return;
       out[COMPACT_KEYS[key]] = value;
     });
     return out;
@@ -275,14 +512,29 @@
     } catch (e) { return null; }
   }
   var CANONICAL_BASE = 'https://brishab7.github.io/card-sathi/';
-  function cardLink(record, baseUrl) {
+  function canonicalBase(baseUrl) {
     /* QR codes must always open the virtual visiting card page, never a
        vCard/contact form. Use the published site as the base unless the
        app is already running on that exact published address, so printed
        QR cards work from any preview or local copy too. */
     var base = String(baseUrl || '').split('#')[0].split('?')[0];
     if (base.indexOf(CANONICAL_BASE) !== 0) base = CANONICAL_BASE;
-    return base + '#/c/' + encodeCard(record);
+    return base;
+  }
+  function cardLink(record, baseUrl) {
+    return canonicalBase(baseUrl) + '#/c/' + encodeCard(record);
+  }
+  /* mode: 'profile' (#/c/), 'menu' (#/m/), 'catalogue' (#/p/). */
+  function cardLinkMode(record, mode, baseUrl) {
+    var route = mode === 'menu' ? '#/m/' : mode === 'catalogue' ? '#/p/' : '#/c/';
+    return canonicalBase(baseUrl) + route + encodeCard(record);
+  }
+  function linkSizeWarning(link) {
+    var len = String(link || '').length;
+    if (len <= 1200) return '';
+    return 'This QR link is ' + len + ' characters — very long links make dense QR codes ' +
+      'that some phones struggle to scan. Shorten the description or remove some ' +
+      'products/menu items before printing.';
   }
 
   function vcardEscape(v) {
@@ -338,7 +590,41 @@
       template: 'cafe-bistro', accent: '#e8a33d', established: '2026',
       languages: 'Nepali, English, Hindi', areas: 'Lakeside, Baidam, Damside', delivery: true,
       offer: 'Sample offer: 10% off first coffee',
-      servicesDetailed: [{ name: 'Cappuccino', price: 'NPR 320' }, { name: 'Berry Dessert', price: 'NPR 420' }]
+      servicesDetailed: [{ name: 'Cappuccino', price: 'NPR 320' }, { name: 'Berry Dessert', price: 'NPR 420' }],
+      menuItems: [
+        { id: 'sample-menu-cappuccino', name: 'Cappuccino', desc: 'Sample menu item — espresso with steamed milk foam.',
+          price: 320, category: 'Coffee', veg: 'veg', spicy: 0, popular: true, available: true },
+        { id: 'sample-menu-momo', name: 'Chicken Momo', desc: 'Sample menu item — steamed dumplings with spicy achar.',
+          price: 280, category: 'Snacks', veg: 'nonveg', spicy: 2, popular: true, available: true },
+        { id: 'sample-menu-thakali', name: 'Veg Thakali Set', desc: 'Sample menu item — dal, rice, seasonal tarkari and achar.',
+          price: 450, category: 'Meals', veg: 'veg', spicy: 1, popular: false, available: true },
+        { id: 'sample-menu-dessert', name: 'Berry Dessert', desc: 'Sample menu item — seasonal berry dessert cup.',
+          price: 420, category: 'Dessert', veg: 'veg', spicy: 0, popular: false, available: true }
+      ],
+      products: [
+        { id: 'sample-product-beans', name: 'House Coffee Beans 250g', desc: 'Sample product — take-home roasted beans.',
+          price: 850, category: 'Retail', available: true, featured: true, discount: '10% off', order: 0 }
+      ],
+      offersList: [
+        { id: 'sample-offer-coffee', title: 'Sample Offer: 10% Off First Coffee',
+          desc: 'Demo offer on this sample card.', discount: '10% off', start: '', end: '',
+          terms: 'Sample terms — demo only, not a real offer.' }
+      ],
+      schedule: {
+        mon: { closed: false, periods: [['07:00', '22:00']] },
+        tue: { closed: false, periods: [['07:00', '22:00']] },
+        wed: { closed: false, periods: [['07:00', '22:00']] },
+        thu: { closed: false, periods: [['07:00', '22:00']] },
+        fri: { closed: false, periods: [['07:00', '22:00']] },
+        sat: { closed: false, periods: [['08:00', '22:00']] },
+        sun: { closed: false, periods: [['07:00', '22:00']] }
+      },
+      reviews: [
+        { id: 'sample-review-cafe-1', name: 'Demo Customer', rating: 5, demo: true,
+          text: 'Demo review — this is sample content, not a real customer review.' },
+        { id: 'sample-review-cafe-2', name: 'Demo Visitor', rating: 4, demo: true,
+          text: 'Demo review — sample cards show how reviews will look.' }
+      ]
     }),
     sanitizeRecord({
       id: 'sample-himal-tours', sample: true, status: 'approved', featured: true,
@@ -350,7 +636,18 @@
       services: ['Trekking', 'Day Tours', 'Airport Pickup'],
       template: 'travel', accent: '#38bdf8', established: '2019',
       languages: 'Nepali, English', areas: 'Pokhara, Annapurna region',
-      servicesDetailed: [{ name: 'Pokhara Day Tour', price: 'NPR 4,500' }]
+      servicesDetailed: [{ name: 'Pokhara Day Tour', price: 'NPR 4,500' }],
+      packages: [
+        { name: 'Pokhara Day Tour', desc: 'Sample package — lake, caves and viewpoint in one day.', price: 4500 },
+        { name: 'Annapurna Base Camp Trek', desc: 'Sample package — guided multi-day trek with permits.', price: 65000 }
+      ],
+      facilities: ['Licensed guides', 'Airport pickup', 'Hotel booking help', 'Permit arrangement'],
+      reviews: [
+        { id: 'sample-review-tours-1', name: 'Demo Customer', rating: 5, demo: true,
+          text: 'Demo review — this is sample content, not a real customer review.' },
+        { id: 'sample-review-tours-2', name: 'Demo Visitor', rating: 5, demo: true,
+          text: 'Demo review — sample cards show how reviews will look.' }
+      ]
     }),
     sanitizeRecord({
       id: 'sample-pixel-studio', sample: true, status: 'approved', featured: false,
@@ -362,7 +659,17 @@
       services: ['Web Design', 'Logo', 'Branding'],
       template: 'photo-studio', accent: '#e8a33d', established: '2023',
       languages: 'Nepali, English', areas: 'Kathmandu Valley, remote worldwide',
-      servicesDetailed: [{ name: 'Business Website', price: 'NPR 25,000' }]
+      servicesDetailed: [{ name: 'Business Website', price: 'NPR 25,000' }],
+      packages: [
+        { name: 'Business Website', desc: 'Sample package — website with contact and WhatsApp buttons.', price: 25000 },
+        { name: 'Logo & Branding', desc: 'Sample package — logo, colours and social media kit.', price: 12000 }
+      ],
+      reviews: [
+        { id: 'sample-review-studio-1', name: 'Demo Customer', rating: 5, demo: true,
+          text: 'Demo review — this is sample content, not a real customer review.' },
+        { id: 'sample-review-studio-2', name: 'Demo Visitor', rating: 4, demo: true,
+          text: 'Demo review — sample cards show how reviews will look.' }
+      ]
     })
   ];
 
@@ -406,12 +713,18 @@
     f = f || {};
     var q = String(f.q || '').trim().toLowerCase();
     var items = (records || []).filter(function (b) {
+      var itemNames = (b.products || []).concat(b.menuItems || [], b.rooms || [],
+        b.doctors || [], b.packages || []).map(function (x) { return x.name; }).join(' ');
       var hay = [b.name, b.city, b.category, b.tagline, b.areas, (b.services || []).join(' '),
-        formatServiceLines(b.servicesDetailed)].join(' ').toLowerCase();
+        formatServiceLines(b.servicesDetailed), itemNames,
+        (b.offersList || []).map(function (o) { return o.title; }).join(' ')
+      ].join(' ').toLowerCase();
+      var open = isOpenNowSchedule(b.schedule, f.now);
+      if (open === null) open = isOpenNow(b.hours, f.now);
       return (!f.category || f.category === 'all' || b.category === f.category) &&
         (!f.city || f.city === 'all' || b.city === f.city) &&
         (!f.service || f.service === 'all' || hay.indexOf(String(f.service).toLowerCase()) >= 0) &&
-        (!f.openOnly || isOpenNow(b.hours, f.now) === true) &&
+        (!f.openOnly || open === true) &&
         (!q || hay.indexOf(q) >= 0);
     });
     if (f.sort === 'name') items.sort(function (a, b) { return a.name.localeCompare(b.name); });
@@ -431,14 +744,16 @@
     var seen = {}, out = [];
     (records || []).forEach(function (b) {
       [b.name, b.category, b.city].concat(b.services || [],
-        (b.servicesDetailed || []).map(function (s) { return s.name; }))
+        (b.servicesDetailed || []).map(function (s) { return s.name; }),
+        (b.products || []).map(function (s) { return s.name; }),
+        (b.menuItems || []).map(function (s) { return s.name; }))
         .forEach(function (v) {
           v = String(v || '').trim();
           var k = v.toLowerCase();
           if (v && !seen[k]) { seen[k] = 1; out.push(v); }
         });
     });
-    return out.sort().slice(0, 60);
+    return out.sort().slice(0, 100);
   }
   /* Drafts store text fields only (never photos) to keep localStorage small. */
   var DRAFT_FIELDS = ['name','owner','category','city','address','phone','whatsapp','tagline',
@@ -473,6 +788,200 @@
     return (samplesHidden() ? [] : SAMPLES.slice()).concat(approved);
   }
 
+  /* --- Next-gen helpers --- */
+  function formatNPR(n) {
+    var value = cleanPrice(n);
+    return 'NPR ' + Math.round(value).toLocaleString('en-US');
+  }
+  function profileCompleteness(b) {
+    b = b || {};
+    var scheduleSet = !!(b.schedule && typeof b.schedule === 'object' &&
+      Object.keys(sanitizeSchedule(b.schedule)).length);
+    var items = [
+      { label: 'Business name', done: !!cleanText(b.name, 80), tip: 'Add your business name.' },
+      { label: 'Logo / photo', done: !!validImage(b.photo), tip: 'Add a logo or profile photo.' },
+      { label: 'Cover photo', done: !!validImage(b.cover), tip: 'Add a cover photo to stand out.' },
+      { label: 'Description', done: !!cleanText(b.description, 600), tip: 'Write a short description of your business.' },
+      { label: 'Contact details', done: !!(cleanText(b.phone, 24) || cleanText(b.email, 120)),
+        tip: 'Add a phone number or email so customers can reach you.' },
+      { label: 'Opening hours', done: scheduleSet || !!cleanText(b.hours, 80),
+        tip: 'Add opening hours so customers know when you are open.' },
+      { label: 'Social links', done: !!(b.facebook || b.instagram || b.tiktok || b.youtube || b.linkedin),
+        tip: 'Link Facebook, Instagram or another social profile.' },
+      { label: 'Products / menu', done: !!((b.products || []).length || (b.menuItems || []).length),
+        tip: 'Add products or menu items with prices.' },
+      { label: 'Services', done: !!((b.services || []).length || (b.servicesDetailed || []).length),
+        tip: 'List the services you offer.' },
+      { label: 'Gallery photos', done: !!((b.gallery || []).filter(validImage).length),
+        tip: 'Add gallery photos of your place or work.' }
+    ];
+    var doneCount = items.filter(function (i) { return i.done; }).length;
+    return { score: Math.round(doneCount / items.length * 100), items: items };
+  }
+  /* Kathmandu wall-clock parts for a Date, regardless of device timezone. */
+  function kathmanduParts(now) {
+    var d = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
+    if (isNaN(d.getTime())) d = new Date();
+    var parts = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kathmandu', weekday: 'short',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(d).forEach(function (p) { parts[p.type] = p.value; });
+    return { day: String(parts.weekday || '').toLowerCase().slice(0, 3),
+      minutes: (Number(parts.hour) % 24) * 60 + Number(parts.minute),
+      date: parts.year + '-' + parts.month + '-' + parts.day };
+  }
+  /* true/false when a structured schedule is set, null when it is not.
+     Supports closed days, two periods a day and overnight periods
+     (close <= open spills into the next morning). */
+  function isOpenNowSchedule(schedule, now) {
+    var s = sanitizeSchedule(schedule);
+    var hasDays = SCHEDULE_DAYS.some(function (d) { return !!s[d]; });
+    if (!hasDays && !s.tempClosed) return null;
+    if (s.tempClosed) return false;
+    var kt = kathmanduParts(now);
+    var todayIdx = SCHEDULE_DAYS.indexOf(kt.day);
+    var prev = s[SCHEDULE_DAYS[(todayIdx + 6) % 7]];
+    if (prev && !prev.closed) {
+      for (var i = 0; i < prev.periods.length; i++) {
+        var po = timeToMinutes(prev.periods[i][0]), pc = timeToMinutes(prev.periods[i][1]);
+        if (pc <= po && kt.minutes < pc) return true; /* overnight spill */
+      }
+    }
+    var today = s[kt.day];
+    if (!today || today.closed || !today.periods.length) return false;
+    for (var j = 0; j < today.periods.length; j++) {
+      var open = timeToMinutes(today.periods[j][0]), close = timeToMinutes(today.periods[j][1]);
+      if (close > open) { if (kt.minutes >= open && kt.minutes < close) return true; }
+      else if (kt.minutes >= open) return true; /* evening part of overnight */
+    }
+    return false;
+  }
+  function offerState(offer, now) {
+    offer = offer || {};
+    var today = kathmanduParts(now).date;
+    var start = validDate(offer.start), end = validDate(offer.end);
+    if (start && today < start) return 'upcoming';
+    if (end && today > end) return 'expired';
+    return 'active';
+  }
+  function filterItems(items, q, category) {
+    var query = String(q || '').trim().toLowerCase();
+    var cat = String(category || '').trim().toLowerCase();
+    return (Array.isArray(items) ? items : []).map(function (item, i) { return { item: item, i: i }; })
+      .filter(function (entry) {
+        var item = entry.item || {};
+        if (cat && cat !== 'all' && String(item.category || '').toLowerCase() !== cat) return false;
+        if (!query) return true;
+        return [item.name, item.desc, item.category].join(' ').toLowerCase().indexOf(query) >= 0;
+      })
+      .sort(function (a, b) {
+        var ao = a.item && a.item.order != null ? Number(a.item.order) : a.i;
+        var bo = b.item && b.item.order != null ? Number(b.item.order) : b.i;
+        return (ao - bo) || (a.i - b.i);
+      })
+      .map(function (entry) { return entry.item; });
+  }
+  /* Deterministic referral code from business name + phone, e.g. CS-7K2PXA. */
+  function referralCodeFor(b) {
+    b = b || {};
+    var seed = (cleanText(b.name, 80).toLowerCase() + '|' + phoneDigits(b.phone));
+    var hash = 5381, out = '';
+    var alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    for (var i = 0; i < 6; i++) {
+      for (var j = 0; j < seed.length; j++) {
+        hash = ((hash << 5) + hash + seed.charCodeAt(j) + i) >>> 0;
+      }
+      hash = (hash * 2654435761) >>> 0;
+      out += alphabet[hash % alphabet.length];
+    }
+    return 'CS-' + out;
+  }
+
+  /* --- Enquiries (local demo storage until the backend phase) --- */
+  var ENQUIRIES_KEY = 'cardsathi_enquiries_v1';
+  function sanitizeEnquiry(input) {
+    input = input || {};
+    var created = input.createdAt && !isNaN(new Date(input.createdAt).getTime())
+      ? new Date(input.createdAt).toISOString() : new Date().toISOString();
+    return {
+      id: cleanText(input.id, 60) || ('e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)),
+      businessId: cleanText(input.businessId, 60),
+      businessName: cleanText(input.businessName, 80),
+      name: cleanText(input.name, 80),
+      phone: cleanText(input.phone, 24),
+      type: cleanText(input.type, 40) || 'general',
+      message: cleanText(input.message, 500),
+      contactMethod: ['whatsapp', 'call', 'email'].indexOf(input.contactMethod) >= 0
+        ? input.contactMethod : 'whatsapp',
+      read: !!input.read, done: !!input.done, createdAt: created, demo: true
+    };
+  }
+  function loadEnquiries() {
+    var s = storage(); if (!s) return [];
+    try {
+      var raw = JSON.parse(s.getItem(ENQUIRIES_KEY) || '[]');
+      return Array.isArray(raw) ? raw.filter(function (e) { return e && typeof e === 'object'; }).map(sanitizeEnquiry) : [];
+    } catch (e) { return []; }
+  }
+  function saveEnquiries(list) {
+    var s = storage(); if (!s) return false;
+    try {
+      s.setItem(ENQUIRIES_KEY, JSON.stringify((Array.isArray(list) ? list : [])
+        .slice(0, 200).map(sanitizeEnquiry)));
+      return true;
+    } catch (e) { return false; }
+  }
+  function addEnquiry(enquiry) {
+    var clean = sanitizeEnquiry(enquiry);
+    var list = loadEnquiries();
+    list.unshift(clean);
+    saveEnquiries(list);
+    return clean;
+  }
+  function updateEnquiry(id, patch) {
+    var list = loadEnquiries(), updated = null;
+    list = list.map(function (e) {
+      if (e.id !== id) return e;
+      updated = sanitizeEnquiry(Object.assign({}, e, patch || {}, { id: e.id, createdAt: e.createdAt }));
+      return updated;
+    });
+    if (updated) saveEnquiries(list);
+    return updated;
+  }
+  function deleteEnquiry(id) {
+    var list = loadEnquiries();
+    var next = list.filter(function (e) { return e.id !== id; });
+    if (next.length === list.length) return false;
+    saveEnquiries(next);
+    return true;
+  }
+  function exportData() {
+    return JSON.stringify({ records: loadRecords(), enquiries: loadEnquiries(),
+      exportedAt: new Date().toISOString() });
+  }
+  /* Replaces records + enquiries only when the whole payload validates. */
+  function importData(json) {
+    var data;
+    try { data = typeof json === 'string' ? JSON.parse(json) : json; }
+    catch (e) { return { ok: false, count: 0, error: 'Import file is not valid JSON.' }; }
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        !Array.isArray(data.records) ||
+        (data.enquiries != null && !Array.isArray(data.enquiries)) ||
+        (data.exportedAt != null && typeof data.exportedAt !== 'string') ||
+        !data.records.every(function (r) { return r && typeof r === 'object' && !Array.isArray(r); }) ||
+        !(data.enquiries || []).every(function (e) { return e && typeof e === 'object' && !Array.isArray(e); })) {
+      return { ok: false, count: 0, error: 'Import file does not look like a Card Sathi export.' };
+    }
+    if (!storage()) return { ok: false, count: 0, error: 'Storage is not available in this browser.' };
+    var records = data.records.map(sanitizeRecord);
+    var enquiries = (data.enquiries || []).map(sanitizeEnquiry);
+    if (!saveRecords(records) || !saveEnquiries(enquiries)) {
+      return { ok: false, count: 0, error: 'Could not save imported data (storage full?).' };
+    }
+    return { ok: true, count: records.length, error: '' };
+  }
+
   return {
     STORAGE_KEY: STORAGE_KEY, CATEGORIES: CATEGORIES, TEMPLATES: TEMPLATES,
     SAMPLES: SAMPLES, escapeHtml: escapeHtml, uid: uid, normalizeUrl: normalizeUrl,
@@ -488,6 +997,15 @@
     formatServiceLines: formatServiceLines, isOpenNow: isOpenNow,
     incrementView: incrementView, getViews: getViews, loadViews: loadViews,
     isValidEmail: isValidEmail, isValidUrlInput: isValidUrlInput,
-    searchSuggestions: searchSuggestions, makeDraft: makeDraft, parseDraft: parseDraft
+    searchSuggestions: searchSuggestions, makeDraft: makeDraft, parseDraft: parseDraft,
+    INDUSTRY_PROFILES: INDUSTRY_PROFILES, industryFor: industryFor,
+    formatNPR: formatNPR, profileCompleteness: profileCompleteness,
+    isOpenNowSchedule: isOpenNowSchedule, offerState: offerState,
+    filterItems: filterItems, referralCodeFor: referralCodeFor,
+    cardLinkMode: cardLinkMode, linkSizeWarning: linkSizeWarning,
+    ENQUIRIES_KEY: ENQUIRIES_KEY, sanitizeEnquiry: sanitizeEnquiry,
+    loadEnquiries: loadEnquiries, saveEnquiries: saveEnquiries,
+    addEnquiry: addEnquiry, updateEnquiry: updateEnquiry, deleteEnquiry: deleteEnquiry,
+    exportData: exportData, importData: importData
   };
 });

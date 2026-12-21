@@ -1,4 +1,4 @@
-# Card Sathi — Your Complete Digital Business Identity
+# Card Sathi — One QR. Your Entire Business.
 
 **Free premium digital visiting cards for every business in Nepal.**
 Register a business, pick a ready-made design, and instantly get a shareable
@@ -7,6 +7,22 @@ business's card — call, WhatsApp, directions, save contact, services with
 prices, offers and payment QR, all in one tap.
 
 Made in Pokhara, Nepal by **Brishab Chalise**.
+
+## Next-generation platform (frontend testing)
+
+Industry-specific profiles (restaurant/cafe, hotel, retail, photography,
+clinic, salon, real estate, travel, education, professional services),
+product catalogue with NPR prices, digital menu builder with veg/spicy/
+popular badges and menu-only QR mode (`#/m/...`), catalogue-only mode
+(`#/p/...`), structured weekly hours with Nepal-time Open Now, demo
+enquiry inbox (browser-local, not transmitted), QR Studio (colours, logo,
+poster/table/counter/visiting-card downloads), advanced card editor with
+undo/redo, demo-labelled reviews, offers with expiry, profile completeness
+score, Business Identity Kit downloads, referral demo, owner dashboard and
+expanded directory discovery. Still frontend-only: records live in
+localStorage and inside share/QR links; reviews, gallery and item photos
+do not travel in the QR payload. A shared backend remains the next phase
+for nationwide sync, real enquiries/reviews and central admin security.
 
 ## What's in this MVP (static v1)
 
