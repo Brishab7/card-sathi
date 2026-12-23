@@ -371,6 +371,7 @@
       hours: String(input.hours || '').trim().slice(0, 80),
       website: normalizeUrl(input.website),
       facebook: normalizeUrl(input.facebook),
+      googleReview: normalizeUrl(input.googleReview),
       instagram: normalizeUrl(input.instagram),
       maps: normalizeUrl(input.maps),
       services: cleanServices(input.services),
@@ -426,7 +427,7 @@
     if (b.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)) errors.push('Email address looks invalid.');
     if (!b.address) errors.push('Address is required.');
     if (!b.city) errors.push('City is required.');
-    ['website','facebook','instagram','tiktok','youtube','linkedin','maps'].forEach(function (k) {
+    ['website','facebook','instagram','tiktok','youtube','linkedin','maps','googleReview'].forEach(function (k) {
       if (b[k] && !/^https?:\/\/[^\s]+\.[^\s]+$/.test(b[k])) errors.push('The ' + k + ' link looks invalid.');
     });
     return errors;
@@ -456,7 +457,7 @@
     enquiry: 'eq', verified: 'vf', paymentLabel: 'pl', fontStyle: 'fs', logoPos: 'lp',
     products: 'pr', menuItems: 'mu', schedule: 'sc', offersList: 'of', editor: 'ed',
     visibility: 'vs', rooms: 'rm', doctors: 'dr', packages: 'pk', facilities: 'fc',
-    referralCode: 'rf'
+    referralCode: 'rf', googleReview: 'gr'
     /* reviews + gallery deliberately have no compact key: they never travel
        in the QR payload (size / privacy), only in local records. */
   };
@@ -563,7 +564,7 @@
       if (key === 'accent' && value === '#e8a33d') return;
       if (key === 'template' && value === 'midnight-gold') return;
       if (key === 'category' && value === 'Other') return;
-      if (['website', 'facebook', 'instagram', 'maps', 'tiktok', 'youtube', 'linkedin'].indexOf(key) >= 0)
+      if (['website', 'facebook', 'instagram', 'maps', 'tiktok', 'youtube', 'linkedin', 'googleReview'].indexOf(key) >= 0)
         value = value.replace(/^https:\/\//, '');
       if (key === 'servicesDetailed' && slim.menuItems.length) return; /* rebuilt from menu */
       if (key === 'offer' && slim.offersList.length) return; /* rebuilt from first offer */
@@ -824,7 +825,7 @@
 
   var CSV_FIELDS = ['id', 'name', 'owner', 'category', 'tagline', 'phone', 'whatsapp',
     'email', 'address', 'city', 'hours', 'website', 'facebook', 'instagram', 'tiktok',
-    'youtube', 'linkedin', 'maps', 'services', 'servicesDetailed', 'established',
+    'youtube', 'linkedin', 'maps', 'googleReview', 'services', 'servicesDetailed', 'established',
     'languages', 'areas', 'delivery', 'offer', 'paymentLabel', 'hasPaymentQr',
     'enquiry', 'template', 'status', 'featured', 'verified', 'createdAt', 'updatedAt'];
   function csvCell(v) {

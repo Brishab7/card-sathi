@@ -208,7 +208,7 @@
       phone: v('f-phone'), whatsapp: v('f-whatsapp') || v('f-phone'),
       email: v('f-email'), hours: v('f-hours'), address: v('f-address'),
       website: v('f-website'), maps: v('f-maps'), facebook: v('f-facebook'),
-      instagram: v('f-instagram'), services: v('f-services'),
+      instagram: v('f-instagram'), googleReview: v('f-google-review'), services: v('f-services'),
       photo: state.photo, cover: state.cover, ownerPhoto: state.ownerPhoto,
       paymentQr: state.paymentQr, paymentLabel: v('f-payment-label'),
       established: v('f-established'), languages: v('f-languages'), areas: v('f-areas'),
@@ -283,7 +283,7 @@
     var rows = [['Business', b.name], ['Contact person', b.owner], ['Category', b.category],
       ['Phone', S.formatPhoneNP(b.phone)], ['WhatsApp', S.formatPhoneNP(b.whatsapp)],
       ['Email', b.email], ['Address', [b.address, b.city].filter(Boolean).join(', ')],
-      ['Hours', b.hours], ['Tagline', b.tagline],
+      ['Hours', b.hours], ['Google Review', b.googleReview ? 'Added ✓' : ''], ['Tagline', b.tagline],
       ['Services', (b.services || []).join(', ')],
       ['Design', (S.TEMPLATES.find(function (t) { return t.id === b.template; }) || {}).name]]
       .filter(function (r) { return r[1]; });
@@ -511,6 +511,7 @@
       actionBtn(b.tiktok, '🎵', 'TikTok', true) +
       actionBtn(b.youtube, '▶️', 'YouTube', true) +
       actionBtn(b.linkedin, '💼', 'LinkedIn', true) +
+      actionBtn(b.googleReview, '⭐', 'Review us on Google', true) +
       '<button class="action-btn" type="button" id="saveContactBtn"><span class="ico" aria-hidden="true">👤</span>Download contact (vCard)</button>' +
       '<button class="action-btn" type="button" id="shareBtn"><span class="ico" aria-hidden="true">↗️</span>Share card</button>' +
       '</div>' + qrPanelHtml(b, link);
@@ -521,6 +522,7 @@
       'Namaste ' + b.name + ', I saw your Card Sathi card. I want to enquire about your services.') : '';
     var gallery = [b.ownerPhoto, b.photo].filter(Boolean);
     var sections = '';
+    if (b.googleReview) sections += '<div class="offer-banner">⭐ Enjoyed your visit? <a target="_blank" rel="noopener" href="' + esc(b.googleReview) + '">Review us on Google</a></div>';
     if (b.offer) sections += '<div class="offer-banner">🎁 ' + esc(b.offer) + '</div>';
     if (b.description) sections += '<div class="profile-details"><h3 class="section-mini">About ' +
       esc(b.name) + '</h3><p>' + esc(b.description) + '</p></div>';
@@ -771,7 +773,7 @@
     address:'f-address', phone:'f-phone', whatsapp:'f-whatsapp', tagline:'f-tagline',
     description:'f-description', hours:'f-hours', email:'f-email', website:'f-website',
     maps:'f-maps', facebook:'f-facebook', instagram:'f-instagram', tiktok:'f-tiktok',
-    youtube:'f-youtube', linkedin:'f-linkedin', services:'f-services',
+    youtube:'f-youtube', linkedin:'f-linkedin', googleReview:'f-google-review', services:'f-services',
     servicesPriced:'f-services-priced', offer:'f-offer', areas:'f-areas',
     languages:'f-languages', established:'f-established', enquiry:'f-enquiry',
     accent:'f-accent', fontStyle:'f-font', logoPos:'f-logo-pos', paymentLabel:'f-payment-label' };

@@ -201,7 +201,7 @@
       ['Address & city', !!(b.address && b.city)], ['Opening hours', !!(b.schedule || b.hours)],
       ['Catalogue or menu items', !!(b.products.length || b.menuItems.length || arr(b.servicesDetailed).length)],
       ['An active offer', !!(b.offersList.length || b.offer)], ['Gallery photos', !!(b.gallery.length || b.cover)],
-      ['Social / website link', !!(b.facebook || b.instagram || b.website)], ['Services listed', !!arr(b.services).length]
+      ['Social / website link', !!(b.facebook || b.instagram || b.website)], ['Google Review link', !!b.googleReview], ['Services listed', !!arr(b.services).length]
     ].map(function (c) { return { label: c[0], done: c[1] }; });
     var done = checks.filter(function (c) { return c.done; }).length;
     return { score: Math.round(done / checks.length * 100), items: checks,
@@ -942,6 +942,14 @@
       '<button class="btn btn-small" type="button" data-act="qr-canvas" data-kind="visiting">Visiting card</button>' +
       '<button class="btn btn-small" type="button" data-act="qr-preview">Preview poster</button></div>' +
       '<div id="pfQrCanvasPreview"></div></div>' +
+      '<div class="pf-card"><h3>📲 NFC card &amp; counter stand</h3>' +
+      '<p class="pf-muted">Tap. Scan. Follow. Write your card link to any blank NFC card/sticker — customers tap their phone and this same card page opens with Instagram, WhatsApp, Facebook and Google Review in one place. No app needed; phones without NFC scan the QR instead.</p>' +
+      '<p class="pf-linkbox">' + esc(cardLink(b)) + '</p>' +
+      '<div class="pf-btn-row"><button class="btn btn-solid btn-small" type="button" data-act="copy" data-copy="' + esc(cardLink(b)) + '">Copy NFC link</button>' +
+      '<button class="btn btn-small" type="button" data-act="qr-canvas" data-kind="counterstand">Download counter stand (TAP · SCAN · FOLLOW)</button></div>' +
+      '<ol class="pf-muted"><li>Buy a blank NFC card/sticker (NTAG213/215).</li><li>Install a free NFC writer app (e.g. NFC Tools).</li><li>Write → Add a record → URL → paste the NFC link above → Write, hold phone on card.</li><li>Test: tap the card with another phone — your card page must open. Then lock the tag in the app so nobody overwrites it.</li></ol>' +
+      (b.googleReview ? '<p class="pf-muted">⭐ Google Review button is live on your card.</p>' : '<p class="pf-muted">⭐ Add your Google Review link in registration/edit to show a review button on your card.</p>') +
+      '</div>' +
       '<div class="pf-card"><h3>Preview</h3><div class="pf-qr-preview" id="pfQrPreview"></div>' +
       '<p class="pf-muted">No logo is overlaid on the QR itself (that weakens scanning); your logo still prints above the QR on posters. Always test-scan the printed QR with a phone camera before bulk printing. Dark QR on light background scans best.</p></div></div>';
   }
@@ -1183,9 +1191,10 @@
     }
     if (act === 'qr-canvas' || act === 'qr-preview') {
       var kinds = { poster: [1240, 1754, 'a4-poster'], table: [900, 1200, 'table-display'],
-        counter: [1000, 1400, 'counter-stand'], visiting: [1050, 600, 'visiting-card'] };
+        counter: [1000, 1400, 'counter-stand'], counterstand: [1080, 1620, 'tap-scan-follow-counter-stand'], visiting: [1050, 600, 'visiting-card'] };
       var k = kinds[btn.dataset.kind] || kinds.poster;
       var opts = { link: qrDestLink(), fg: D.qr.fg, bgQr: D.qr.bg, instruction: D.qr.text };
+      if (btn.dataset.kind === 'counterstand') { opts.link = cardLink(b); opts.extra = 'TAP · SCAN · FOLLOW'; opts.instruction = 'Tap your phone here or scan — Instagram, WhatsApp & Google Review in one place'; }
       if (act === 'qr-preview') {
         toast('Preparing preview…');
         drawBranded(b, 1240, 1754, opts).then(function (c) {
