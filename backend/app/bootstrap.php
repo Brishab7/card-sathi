@@ -13,7 +13,7 @@ function start_session():void{if(session_status()===PHP_SESSION_ACTIVE)return;
  session_set_cookie_params(['lifetime'=>0,'path'=>'/','httponly'=>true,'samesite'=>'Lax','secure'=>(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')]);
  session_start();}
 function csrf_token():string{start_session();if(empty($_SESSION['_csrf']))$_SESSION['_csrf']=bin2hex(random_bytes(32));return $_SESSION['_csrf'];}
-function csrf_check():void{start_session();if(!hash_equals($_SESSION['_csrf']??'',(string)($_POST['_csrf']??''))){http_response_code(419);exit('Session expired. Go back and try again.');}}
+function csrf_check():void{start_session();if(empty($_SESSION['_csrf'])||empty($_POST['_csrf'])||!hash_equals($_SESSION['_csrf'],(string)$_POST['_csrf'])){http_response_code(419);exit('Session expired. Go back and try again.');}}
 function redirect(string $path):void{header('Location: '.$path);exit;}
 function flash(string $m,string $t='ok'):void{start_session();$_SESSION['_flash']=[$t,$m];}
 function take_flash():?array{start_session();$f=$_SESSION['_flash']??null;unset($_SESSION['_flash']);return $f;}

@@ -24,6 +24,51 @@ localStorage and inside share/QR links; reviews, gallery and item photos
 do not travel in the QR payload. A shared backend remains the next phase
 for nationwide sync, real enquiries/reviews and central admin security.
 
+## Platform architecture
+
+Card Sathi is two layers, deliberately kept separate until cutover:
+
+| Layer | Where | What it does today |
+|---|---|---|
+| **Static frontend** (live) | `index.html`, `admin.html`, `assets/css/{style,platform}.css`, `assets/js/{store,app,platform,admin}.js` | Landing, 15 designs, 5-step registration, directory, owner dashboard, QR Studio, public card/menu/catalogue profiles. No build step; runs on GitHub Pages or any static host. Records live in the browser's localStorage and inside the share/QR link hash (`#/c/…`, `#/m/…`, `#/p/…`). |
+| **PHP/MySQL backend** (Phase 2 foundation) | `backend/` — see [`backend/README.md`](backend/README.md) | Auth (register/login/logout/password reset), users, organizations, members, roles/permissions, audit log, CSRF + login rate limiting, server-side tenant (organization) resolution. **Cards/businesses are not in the backend yet** (Phase 3). |
+| **Supabase schema** (alternative) | `supabase/schema.sql` | An alternative shared-backend path with Row Level Security. Not wired to the frontend; pick one backend path, not both. |
+
+Design system: navy `#14233B`, teal `#087F8C`, off-white `#F7F8FA`,
+Manrope for headings, Inter for body. Light theme only.
+
+Data flow today: register → record saved on that device → QR/share link
+carries a compact copy of the card → anyone scanning opens the card on any
+phone. There is no central sync yet, so another phone's directory does not
+automatically show the listing. Old QR/share links keep decoding.
+
+## Install the backend (summary)
+
+Full steps, XAMPP/shared-hosting notes and security checklist:
+[`backend/README.md`](backend/README.md). In short: PHP 8.2+ / MySQL 8
+(MariaDB ok) → create database `card_sathi` → copy
+`backend/config/config.example.php` to `config.php` (never commit it) →
+run `php backend/database/migrate.php` → point the web root at
+`backend/public` over HTTPS.
+
+## Honest hosting & payment limits
+
+- **GitHub Pages is static only** — it cannot run PHP/MySQL, so the backend
+  needs PHP hosting (e.g. existing shared hosting, a VPS, or XAMPP locally
+  for testing). The live frontend stays on Pages until cutover is approved.
+- **No online payments are processed.** The "payment QR" is only an image
+  the business uploads (eSewa/Khalti/FonePay/bank); Card Sathi does not
+  verify it, take a cut, confirm payment, or handle refunds/disputes.
+  Customers must confirm the payee name in their own payment app.
+- **No paid plans yet** — pricing shown is NPR 0 basics; Pro/billing is
+  roadmap only, with no payment gateway (eSewa/Khalti merchant, Stripe…)
+  integrated.
+- **Email** uses PHP `mail()`; password-reset mail may land in spam until
+  SMTP/host mail with SPF/DKIM is configured on the PHP host.
+- **Admin PIN / demo reviews / demo enquiries are device-local**, not
+  server security or transmitted messages. Real accounts, moderation,
+  enquiries and reviews arrive with the backend phases.
+
 ## What's in this MVP (static v1)
 
 Plain HTML/CSS/JavaScript, no build step. Works on GitHub Pages or any
@@ -83,7 +128,7 @@ static host.
 ## Run locally
 
 ```bash
-cd site
+# from the repository root (this folder)
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
@@ -137,16 +182,19 @@ To truly serve thousands of businesses with one shared directory:
 ## Project structure
 
 ```
-site/
-  index.html            Landing + registration + directory + card profile
-  admin.html            Local admin panel
-  manifest.json         PWA basics
-  favicon.svg
-  assets/css/style.css
-  assets/js/store.js    Shared data layer (validation, QR hash, vCard, CSV)
-  assets/js/app.js      Public app
-  assets/js/admin.js    Admin panel
-  supabase/schema.sql   Phase-2 backend schema + RLS
+index.html              Landing + registration + directory + dashboard + card profile
+admin.html              Local (device) admin panel
+manifest.json           PWA basics
+favicon.svg
+assets/css/style.css    Design system (navy/teal/off-white, Manrope/Inter)
+assets/css/platform.css Dashboard, QR Studio, public profile sections
+assets/js/store.js      Shared data layer (validation, QR hash, vCard, CSV)
+assets/js/app.js        Public app
+assets/js/platform.js   Dashboard / catalogue / menu / QR Studio
+assets/js/admin.js      Admin panel
+backend/                Phase-2 PHP/MySQL backend (auth + organizations)
+docs/                   Audit, current features, migration plan, status
+supabase/schema.sql     Alternative backend schema + RLS (not wired up)
 ```
 
 ## Licence

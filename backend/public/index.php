@@ -72,7 +72,7 @@ elseif($r==='dashboard'){$u=require_user();$org=current_org($u);$ms=memberships(
  .'<p>Role: '.e($org['role']??'—').' · Tenant context is verified from your membership on the server.</p>'
  .form('switch-org','<label>Switch organization<select name="organization_id">'.$opts.'</select></label>','Switch').'</section>'
  .'<section class="card"><h2>New organization</h2>'.form('create-org','<label>Name<input name="name" required></label>','Create').'</section>'
- .'<p class="muted">Cards & dynamic QR arrive in Phase 3.</p>');}
+ .'<p class="muted">Cards, dynamic QR, catalogue & enquiries: use api.php / card.php / qr.php. Platform admin: admin.php (is_platform_admin only).</p>');}
 else{http_response_code(404);layout('Not found','<h1>Not found</h1>');}
 }catch(PDOException $ex){http_response_code(500);error_log($ex->getMessage());
  layout('Setup needed','<h1>Backend setup needed</h1><p>Database is not reachable yet. Follow <code>backend/README.md</code>: create MySQL database, copy config, run migration.</p>');}

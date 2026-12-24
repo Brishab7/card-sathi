@@ -230,3 +230,57 @@
 .pf-stars{color:#c58a27}
 .pf-toast{background:var(--navy)}
 .pf-modal-box{border-radius:16px}
+
+/* Premium polish v3 — 2026-12-24 (CSS only; tokens from style.css) */
+.pf-dash{box-shadow:var(--shadow-sm)}
+.pf-tab{transition:background .18s,border-color .18s,color .18s,transform .18s}
+.pf-tab:active{transform:scale(.98)}
+.pf-tab.active,.pf-tab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.pf-tab:focus-visible,.pf-chip:focus-visible,.pf-seg button:focus-visible,
+.pf-gallery-item:focus-visible,.pf-inline-link:focus-visible,.pf-modal-close:focus-visible{
+  outline:2px solid var(--teal);outline-offset:2px;box-shadow:var(--focus-ring)}
+.pf-card{transition:border-color .2s}
+.pf-item{transition:border-color .2s,box-shadow .2s,transform .2s}
+.pf-item:hover{border-color:var(--line-strong);box-shadow:var(--shadow-sm);transform:translateY(-2px)}
+.pf-chip{transition:border-color .16s,color .16s,background .16s}
+.pf-chip:active{transform:scale(.97)}
+.pf-chip-biz{background:var(--teal-soft);border-color:#cfe3e6;color:var(--teal-dark)}
+.pf-chip-biz:hover{border-color:var(--teal)}
+.pf-seg{overflow:hidden}
+.pf-seg button{transition:background .16s,color .16s}
+.pf-note{line-height:1.6}
+.pf-note-warn{background:var(--warn-bg);border-color:#ecd9a8}
+.pf-empty{background:var(--offwhite)}
+.pf-linkbox{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.55}
+.pf-table th{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.pf-table tbody tr:hover{background:var(--offwhite)}
+.pf-enq-new{border-left-color:var(--teal)}
+.pf-modal{background:rgba(20,35,59,.55);backdrop-filter:blur(6px)}
+.pf-modal-box{box-shadow:var(--shadow-lg)}
+.pf-modal-close{transition:border-color .16s,color .16s}
+.pf-modal-close:hover{border-color:var(--teal);color:var(--teal-dark)}
+.pf-toast{background:var(--navy);box-shadow:0 16px 40px rgba(20,35,59,.32)}
+.pf-qr-frame{background:#fff;box-shadow:var(--shadow-sm)}
+.pf-stat{transition:border-color .2s}
+.pf-stat:hover{border-color:#cfe3e6}
+.pf-form input[type="checkbox"]{accent-color:var(--teal)}
+.pf-day legend{color:var(--navy)}
+.pf-public-section>h3{color:var(--navy)}
+.pf-gallery-item{transition:transform .2s,box-shadow .2s}
+.pf-gallery-item:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+@media(max-width:640px){
+  .pf-tabs{gap:6px;padding:14px 0 8px}
+  .pf-tab{min-height:44px}
+  .pf-toolbar .input{flex:1 1 100%}
+  .pf-btn-row .btn{flex:1 1 auto}
+  .pf-modal{padding:12px}
+  .pf-modal-box{padding:20px 16px}
+}
+@media(max-width:380px){
+  .pf-tab{flex:1 1 45%}
+  .pf-dash-actions .btn{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .pf-tab,.pf-item,.pf-chip,.pf-gallery-item{transition:none!important}
+  .pf-item:hover,.pf-gallery-item:hover{transform:none}
+}
