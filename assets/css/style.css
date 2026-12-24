@@ -514,3 +514,118 @@ h1{font-size:clamp(2.4rem,5vw,3.6rem)}
 .page-hidden{display:none!important}
 .footer{background:#14233b;padding:36px 0 28px}.footer a{color:#fff}
 @media(max-width:820px){.benefits-3{grid-template-columns:1fr}.pricing-card{flex-direction:column;align-items:flex-start;padding:26px}.hero{padding:40px 0 36px}.section{padding:40px 0}.nav-links{gap:14px}.nav-links a:not(.btn){display:none}.nav-links a[href="#directory"]{display:inline}}
+
+/* ============================================================
+   Card Sathi SaaS design system v2 — 2026-12-24
+   Navy #14233B · Teal #087F8C · Off-white #F7F8FA
+   Manrope display / Inter body. Restrained, human-designed.
+   ============================================================ */
+:root{
+  --navy:#14233b;--teal:#087f8c;--teal-dark:#066873;--offwhite:#f7f8fa;
+  --paper:#f7f8fa;--paper2:#eef1f5;--ink:#182230;--ink2:#344054;--muted:#687385;
+  --pine:#087f8c;--pine2:#14233b;--pine-soft:#e6f4f5;--saffron:#087f8c;--saffron2:#066873;
+  --line:#e5e9ef;--card:#fff;--danger:#c64747;--ok:#16845b;--warn-bg:#fdf3e0;
+  --serif:"Manrope",Inter,system-ui,sans-serif;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
+  --shadow-sm:0 1px 2px rgba(20,35,59,.05),0 4px 16px rgba(20,35,59,.05);
+  --shadow:0 2px 4px rgba(20,35,59,.05),0 16px 40px rgba(20,35,59,.09);
+  --shadow-lg:0 24px 64px rgba(20,35,59,.18);
+}
+body{background:var(--offwhite);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);letter-spacing:-.025em;color:var(--navy)}
+h1{font-size:clamp(2.5rem,5.2vw,3.9rem);font-weight:800;line-height:1.04}
+h2{font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:800}
+h3{font-weight:700}
+.eyebrow{color:var(--teal);letter-spacing:.18em}
+.eyebrow::before{background:var(--teal);width:22px}
+.lead{color:var(--muted);font-size:1.12rem;line-height:1.65}
+.wrap{width:min(1180px,calc(100% - 48px))}
+/* Buttons: navy primary, teal accent, quiet secondary */
+.btn{border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--navy);
+  font-weight:600;box-shadow:0 1px 2px rgba(20,35,59,.05);transition:all .18s}
+.btn:hover{transform:translateY(-1px);border-color:#cbd5e1;box-shadow:0 8px 20px rgba(20,35,59,.10)}
+.btn-solid{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn-solid:hover{background:#1d3355;border-color:#1d3355}
+.btn-saffron{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn-saffron:hover{background:var(--teal-dark);border-color:var(--teal-dark)}
+:focus-visible{outline:3px solid rgba(8,127,140,.45);outline-offset:2px}
+/* Header */
+.site-header{background:rgba(255,255,255,.92);border-bottom:1px solid var(--line)}
+.nav{min-height:68px}
+.logo{font-family:var(--serif);font-size:1.28rem;font-weight:800;color:var(--navy);letter-spacing:-.02em}
+.logo-mark{width:38px;height:38px;border-radius:10px;background:var(--navy);color:#fff;font-size:1.1rem}
+.logo small{color:var(--muted)}
+.nav-links a{color:var(--ink2);font-weight:550}
+.nav-links a:hover{color:var(--teal)}
+/* Hero: editorial, product-first, no decoration */
+.hero{background:#fff;border-bottom:1px solid var(--line);padding:72px 0 64px}
+.hero-points{color:var(--ink2)}
+.hero-points li::before{color:var(--teal)}
+.phone-mock{background:var(--navy);border-radius:36px}
+.phone-actions span{background:rgba(255,255,255,.12);color:#fff}
+/* Sections */
+.section{padding:64px 0}
+.section-alt{background:#fff;border-block:1px solid var(--line)}
+.section-head p{color:var(--muted)}
+.benefits-section{background:#fff;padding:0 0 64px}
+.benefits-3 article{border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:none;background:var(--offwhite)}
+.benefits-3 article:hover{border-color:#cfe3e6;background:#fff;box-shadow:var(--shadow-sm)}
+.benefit-icon{background:var(--navy);color:#fff;border-radius:10px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:999px}
+.chip:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+.template-item figcaption{color:var(--navy)}
+.pricing-card{background:var(--navy);border:0;border-radius:20px;color:#fff;padding:44px}
+.pricing-card h2{color:#fff}.pricing-card p{color:#b9c6d8}
+.pricing-card .eyebrow{color:#5ec8d3}
+.price-box strong{color:#fff;font-family:var(--serif)}
+.price-box span{color:#b9c6d8}
+.price-box .btn-solid{background:var(--teal);border-color:var(--teal)}
+.price-box .btn-solid:hover{background:var(--teal-dark)}
+.final-cta{background:#fff;color:var(--navy);padding:72px 0;border-top:1px solid var(--line)}
+.final-cta .btn-saffron{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* Create form */
+.form-card{border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow);padding:36px}
+.form-step legend{font-family:var(--serif);font-weight:800;color:var(--navy);letter-spacing:-.02em}
+.progress li::before{background:var(--line);height:4px}
+.progress li.done{color:var(--teal)}.progress li.done::before{background:var(--teal)}
+.progress li.now{color:var(--navy)}.progress li.now::before{background:var(--navy)}
+.input,select.input,textarea.input{border:1px solid #d5dce6;border-radius:10px;background:#fff;min-height:48px}
+.input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(8,127,140,.16)}
+.field label{color:var(--ink2);font-weight:600}
+.advanced{background:var(--offwhite);border-radius:12px}
+.review-box{background:var(--offwhite);border-radius:12px}
+.template-option{border:1px solid var(--line);border-radius:12px}
+.template-option.selected{border-color:var(--teal);box-shadow:0 0 0 3px rgba(8,127,140,.18)}
+.preview-label{color:var(--muted)}
+.qr-panel{border-radius:16px;box-shadow:var(--shadow-sm)}
+/* Directory */
+.dir-controls .input{background:#fff}
+.dir-count{color:var(--muted)}
+.empty-state{background:#fff;border:1px dashed #cbd5e1;border-radius:16px}
+.badge-featured{background:var(--navy)}
+.badge-sample{background:#e6f4f5;color:var(--teal-dark)}
+.badge-local{background:#eef1f5;color:var(--ink2)}
+/* Profile */
+.profile-wrap{padding-top:40px}
+.action-btn{border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.action-btn:hover{border-color:var(--teal);color:var(--teal-dark)}
+.profile-details{border-radius:16px;box-shadow:var(--shadow-sm)}
+.offer-banner{background:var(--navy);color:#fff;border-radius:14px}
+.service-row strong{color:var(--teal-dark)}
+/* FAQ / footer / modal */
+.faq-wrap details{background:#fff;border:1px solid var(--line);border-radius:12px}
+.faq-wrap summary{color:var(--navy)}
+.footer{background:var(--navy);color:#c3d0e2}
+.footer a{color:#fff}.footer p{color:#93a7c2}
+.modal{background:rgba(20,35,59,.55)}
+.modal-box{background:#fff;border-radius:16px}
+.toast{background:var(--navy)}
+.stat b{font-family:var(--serif);color:var(--navy)}
+.gate{border-radius:16px;box-shadow:var(--shadow)}
+@media(max-width:820px){
+  .wrap{width:calc(100% - 32px)}
+  .hero{padding:44px 0 40px}.section{padding:44px 0}
+  .pricing-card{padding:28px}.form-card{padding:24px 18px}
+  .final-cta{padding:48px 0}
+}

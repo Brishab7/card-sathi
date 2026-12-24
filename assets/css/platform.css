@@ -204,3 +204,29 @@
 @media (max-width:640px){
   .pf-tab{flex:1 1 29%;padding:9px 6px;font-size:.8rem;white-space:normal;text-align:center}
 }
+
+/* SaaS design system v2 overrides */
+.pf-dash{border-radius:16px;box-shadow:var(--shadow-sm);background:#fff}
+.pf-card{background:var(--offwhite);border-radius:14px;box-shadow:none}
+.pf-tab{border-radius:10px;border:1px solid var(--line);background:#fff}
+.pf-tab.active{background:var(--navy);border-color:var(--navy)}
+.pf-tab:hover{border-color:var(--teal);color:var(--teal-dark)}
+.pf-note{background:#e6f4f5;border-color:#cfe3e6;border-radius:12px}
+.pf-stat{border-radius:12px}.pf-stat strong{font-family:var(--serif);color:var(--navy)}
+.pf-ring-fg{stroke:var(--teal)}.pf-ring text{fill:var(--navy)}
+.pf-bar span{background:var(--teal)}
+.pf-item{border-radius:12px}.pf-item-ph{background:#e6f4f5;color:var(--teal-dark);font-family:var(--serif)}
+.pf-seg{border-color:var(--navy);border-radius:10px}
+.pf-seg button{color:var(--navy)}.pf-seg button.active{background:var(--navy)}
+.pf-group-title{color:var(--navy);font-family:var(--serif)}
+.pf-public-section{border-radius:16px;box-shadow:var(--shadow-sm)}
+.pf-qr-frame{border-color:var(--line);border-radius:16px}
+.pf-big-code{font-family:var(--serif);color:var(--navy)}
+.pf-chip{border-radius:999px}.pf-chip:hover{border-color:var(--teal);color:var(--teal-dark)}
+.pf-chip span{color:var(--teal-dark)}
+.pf-badge-demo{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pf-badge-featured{background:#e6f4f5;color:var(--teal-dark);border-color:#cfe3e6}
+.pf-badge-off{background:var(--teal);border-color:var(--teal)}
+.pf-stars{color:#c58a27}
+.pf-toast{background:var(--navy)}
+.pf-modal-box{border-radius:16px}
